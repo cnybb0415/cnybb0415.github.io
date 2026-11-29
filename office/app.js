@@ -43,9 +43,30 @@
   var TAG_CLS = { '지시': 'ask', '받음': 'ack', '진행': 'run', '완료': 'done', '막힘': 'block', '질문': 'q', '안내': 'info' };
   function linkifyMentions(escaped) {
     return escaped
-      .replace(/(https?:\/\/[^\s<]+[^\s<.,)\]])/g, '<a class="bubble-link" href="$1" target="_blank" rel="noopener">링크 ↗</a>')
+      .replace(/\[([^\]]{1,80})\]\((https:\/\/[^\s)<]+)\)|(https?:\/\/[^\s<]+[^\s<.,)\]])/g, function (m, label, u1, u2) {
+        var u = u1 || u2;
+        var name = label ? label.trim() : linkName(u);
+        return '<a class="bubble-link' + (/google\.com/.test(u) ? ' is-drive' : '') + '" href="' + u + '" target="_blank" rel="noopener noreferrer">' + name + ' ↗</a>';
+      })
       .replace(/@([가-힣A-Za-z0-9_]+|all)/g, '<span class="mention">@$1</span>')
       .replace(/\[(지시|받음|진행|완료|막힘|질문|안내)\]/g, function (m, t) { return '<span class="st-tag st-' + TAG_CLS[t] + '">' + t + '</span>'; });
+  }
+
+  /* 링크 이름 — 드라이브 폴더/파일, 노션, 그 밖 */
+  function linkName(u) {
+    if (/drive\.google\.com\/drive\/folders/.test(u)) return '📁 드라이브 폴더';
+    if (/(drive|docs)\.google\.com/.test(u)) return '📄 드라이브 파일';
+    if (/notion\.(so|com)/.test(u)) return '📝 노션';
+    return '링크';
+  }
+  /* 링크 버튼 줄 — 노션 1개 + 드라이브 여러 개 */
+  function linkBar(notionUrl, drive, cls) {
+    var out = [];
+    if (notionUrl) out.push('<a class="lk-btn lk-notion" href="' + esc(notionUrl) + '" target="_blank" rel="noopener noreferrer">📝 노션 ↗</a>');
+    (drive || []).filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }).slice(0, 6).forEach(function (u) {
+      out.push('<a class="lk-btn lk-drive" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + linkName(u) + ' ↗</a>');
+    });
+    return out.length ? '<div class="lk-bar' + (cls ? ' ' + cls : '') + '">' + out.join('') + '</div>' : '';
   }
 
   function safeGet(key, fallback) {
@@ -303,9 +324,13 @@
       if (room.live) {
         status.innerHTML = '<span class="rs-live"><i class="live-dot"></i>노션 연결</span> ' + esc(room.full || room.name) +
           (LIVE.at ? ' · ' + esc(LIVE.at) + ' 갱신' : '') +
-          (room.url ? ' · <a href="' + esc(room.url) + '" target="_blank" rel="noopener">노션 ↗</a>' : '');
+          '';
+        var rid = String(room.id || '').replace(/^n:/, '');
+        var lb = $('#roomLinks');
+        if (lb) { lb.innerHTML = linkBar(room.url, LIVE.drive[rid] || [], 'room-links-bar'); lb.hidden = !lb.innerHTML; }
       } else {
         status.textContent = room.emoji + ' ' + room.name + ' · 이 브라우저 메모용 방';
+        var lb2 = $('#roomLinks'); if (lb2) { lb2.innerHTML = ''; lb2.hidden = true; }
       }
     }
     var live = isLiveRoom();
@@ -1131,7 +1156,10 @@
         acts = '<button class="ib-btn" data-act="done" type="button">☑ 끝났어요</button>';
       }
       acts += '<button class="ib-btn" data-act="comment" type="button">💬 한마디</button>' +
-              '<a class="ib-btn ib-link" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">노션</a>';
+              '<a class="ib-btn ib-link" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">노션</a>' +
+              (it.drive || []).filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }).slice(0, 3).map(function (u) {
+                return '<a class="ib-btn ib-link ib-drive" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + linkName(u) + '</a>';
+              }).join('');
       return '<article class="ib-item" data-id="' + esc(it.id) + '">' +
         '<div class="ib-top"><span class="ib-status ib-' + (STATUS_CLS[it.status] || 'wait') + '">' + esc(it.status) + '</span>' +
         (it.priority ? '<span class="ib-pri">' + esc(it.priority) + '</span>' : '') +
@@ -1272,7 +1300,7 @@
   }
 
   /* ── 보고함: 노션 '보고' 행 (중계 서버 /api/reports) ── */
-  var REPORTS = { items: [], open: {}, bodies: {} };
+  var REPORTS = { items: [], open: {}, bodies: {}, drive: {} };
   function reportBadge() {
     var seen = safeGet('ny-office:reports-seen', '');
     var n = REPORTS.items.filter(function (r) { return (r.created || '') > seen; }).length;
@@ -1290,15 +1318,25 @@
     return blocks.map(function (b) {
       if (b.t === 'h') return '<h4>' + esc(b.text) + '</h4>';
       if (b.t === 'li') return '<p class="rp-li">• ' + linkifyMentions(esc(b.text)) + '</p>';
-      if (b.t === 'q') return '<p class="rp-q">' + esc(b.text) + '</p>';
+      if (b.t === 'q') return '<p class="rp-q">' + linkifyMentions(esc(b.text)) + '</p>';
       if (b.t === 'table') {
         return '<div class="rp-table"><table>' + b.rows.map(function (r, i) {
           var tag = i === 0 ? 'th' : 'td';
-          return '<tr>' + r.map(function (c) { return '<' + tag + '>' + esc(c) + '</' + tag + '>'; }).join('') + '</tr>';
+          return '<tr>' + r.map(function (c) { return '<' + tag + '>' + linkifyMentions(esc(c)) + '</' + tag + '>'; }).join('') + '</tr>';
         }).join('') + '</table></div>';
       }
       return '<p>' + linkifyMentions(esc(b.text)) + '</p>';
     }).join('');
+  }
+  /* 보고에서 '나영 님 확인할 것' 부분만 뽑기 */
+  var CHECK_HEAD = /(확인할 것|확인 필요|결정할 것|고를 것|나영 님 결정)/;
+  function reportChecks(blocks) {
+    var out = [], on = false;
+    (blocks || []).forEach(function (b) {
+      if (b.t === 'h') { on = CHECK_HEAD.test(b.text) && !/결정 \(/.test(b.text); return; }
+      if (on && (b.t === 'li' || b.t === 'p')) out.push(b.text);
+    });
+    return out;
   }
   function renderReports() {
     var box = $('#reportList');
@@ -1313,8 +1351,11 @@
           '<span class="report-meta">' + esc(stampLabel(r.created)) + ' · ' + esc((r.assignees || []).join('·') || '클로드') + '</span>' +
           (r.result ? '<span class="report-sum">' + esc(r.result) + '</span>' : '') +
         '</button>' +
-        (open ? '<div class="report-body">' + (body ? renderReportBody(body) : '<p class="empty">불러오는 중…</p>') +
-          '<a class="task-link" href="' + esc(r.url) + '" target="_blank" rel="noopener">노션에서 보기 ↗</a></div>' : '') +
+        (open ? '<div class="report-body">' +
+          linkBar(r.url, REPORTS.drive[r.id] || r.drive || [], 'report-links') +
+          (body && reportChecks(body).length ? '<div class="rp-check"><p class="rp-check-h">✅ 나영 님이 확인할 것</p>' +
+            reportChecks(body).map(function (t) { return '<p class="rp-li">• ' + linkifyMentions(esc(t)) + '</p>'; }).join('') + '</div>' : '') +
+          (body ? renderReportBody(body) : '<p class="empty">불러오는 중…</p>') + '</div>' : '') +
         '</article>';
     }).join('');
   }
@@ -1332,7 +1373,7 @@
     renderReports();
     if (REPORTS.open[id] && !REPORTS.bodies[id]) {
       relayFetch('/api/reports?id=' + encodeURIComponent(id)).then(function (j) {
-        REPORTS.bodies[id] = j.blocks || []; renderReports();
+        REPORTS.bodies[id] = j.blocks || []; REPORTS.drive[id] = (j.item && j.item.drive) || []; renderReports();
       }).catch(function () { REPORTS.bodies[id] = [{ t: 'p', text: '본문을 불러오지 못했어요.' }]; renderReports(); });
     }
   }
@@ -1349,7 +1390,7 @@
   }
 
   /* ── 회의실 실시간: 노션 '회의' 페이지 댓글 (중계 서버 /api/chat) ── */
-  var LIVE = { rooms: [], msgs: {}, at: '', timer: null };
+  var LIVE = { rooms: [], msgs: {}, drive: {}, at: '', timer: null };
   function isLiveRoom() { return /^n:/.test(state.room || ''); }
   function hhmm(iso) {
     try { var d = new Date(iso); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); } catch (e) { return ''; }
@@ -1377,6 +1418,7 @@
     if (!isLiveRoom()) return Promise.resolve();
     var id = state.room.slice(2);
     return relayFetch('/api/chat?room=' + encodeURIComponent(id)).then(function (j) {
+      LIVE.drive[id] = j.drive || [];
       LIVE.msgs[id] = (j.messages || []).map(function (m) {
         return { from: m.from, text: stripTag(m.text), time: hhmm(m.at) };
       });
