@@ -69,6 +69,50 @@
     return out.length ? '<div class="lk-bar' + (cls ? ' ' + cls : '') + '">' + out.join('') + '</div>' : '';
   }
 
+  /* 드라이브 파일 미리보기 — 썸네일(구글 로그인된 브라우저에서 보임), 실패하면 조용히 숨김 */
+  function driveId(u) { var m = String(u).match(/\/file\/d\/([A-Za-z0-9_-]{10,})/) || String(u).match(/[?&]id=([A-Za-z0-9_-]{10,})/); return m ? m[1] : ''; }
+  function driveThumbs(list) {
+    var ids = []; (list || []).forEach(function (u) { var id = driveId(u); if (id && ids.indexOf(id) < 0) ids.push(id); });
+    if (!ids.length) return '';
+    return '<div class="thumbs">' + ids.slice(0, 6).map(function (id) {
+      return '<a class="thumb" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener noreferrer">' +
+        '<img loading="lazy" alt="드라이브 미리보기" src="https://drive.google.com/thumbnail?id=' + id + '&amp;sz=w640"></a>';
+    }).join('') + '</div>';
+  }
+  /* 노션 본문 펼쳐 보기 (작업실·할 일함) */
+  var PEEK = { open: {}, data: {} };
+  function peekHtml(id) {
+    if (!PEEK.open[id]) return '';
+    var d = PEEK.data[id];
+    if (!d) return '<div class="peek"><p class="empty">노션에서 불러오는 중…</p></div>';
+    if (d.err) return '<div class="peek"><p class="empty">본문을 불러오지 못했어요.</p></div>';
+    return '<div class="peek">' + driveThumbs(d.drive) + (d.blocks.length ? renderReportBody(d.blocks) : '<p class="empty">본문이 비어 있어요.</p>') + '</div>';
+  }
+  function togglePeek(id, rerender) {
+    PEEK.open[id] = !PEEK.open[id];
+    rerender();
+    if (PEEK.open[id] && !PEEK.data[id]) {
+      relayFetch('/api/reports?any=1&id=' + encodeURIComponent(id)).then(function (j) {
+        PEEK.data[id] = { blocks: j.blocks || [], drive: (j.item && j.item.drive) || [] }; rerender();
+      }).catch(function () { PEEK.data[id] = { err: true }; rerender(); });
+    }
+  }
+  function peekBtn(id, cls) {
+    return '<button class="' + cls + ' peek-btn" type="button" data-peek="' + esc(id) + '">' + (PEEK.open[id] ? '📖 접기' : '📖 내용 보기') + '</button>';
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-peek]');
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.getAttribute('data-peek');
+    var where = b.closest('#roomLinks') ? 'room' : b.closest('#inboxList') ? 'inbox' : 'tasks';
+    togglePeek(id, function () { if (where === 'room') renderRoomChips(); else if (where === 'inbox') renderInbox(); else renderTasks(); });
+  }, true);
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.closest && t.closest('.thumb')) { var a = t.closest('.thumb'); a.classList.add('is-broken'); a.textContent = '🖼 드라이브에서 보기 ↗'; }
+  }, true);
+
   function safeGet(key, fallback) {
     try {
       var raw = localStorage.getItem(key);
@@ -248,7 +292,7 @@
         return '<li>' + esc(b) + '</li>';
       }).join('');
 
-      return '<article class="task" data-status="' + esc(t.status) + '">' +
+      return '<article class="task" data-status="' + esc(t.status) + '" data-id="' + esc(t.id || '') + '">' +
         '<div class="task-top">' +
           '<span class="task-emoji" aria-hidden="true">' + esc(t.emoji) + '</span>' +
           '<div class="task-title-wrap">' +
@@ -266,7 +310,8 @@
           (t.url ? '<a class="task-link" href="' + esc(t.url) + '" target="_blank" rel="noopener">노션에서 보기 ↗</a>' : '') +
           (t.drive || []).filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }).map(function (u, i) {
             return '<a class="task-link task-drive" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">📁 드라이브' + (t.drive.length > 1 ? ' ' + (i + 1) : '') + ' ↗</a>';
-          }).join('') + '</div>' : '') +
+          }).join('') + (t.id ? peekBtn(t.id, 'task-link') : '') + '</div>' : '') +
+        (t.id ? driveThumbs(t.drive) + peekHtml(t.id) : '') +
         '</article>';
     }).join('');
   }
@@ -327,7 +372,11 @@
           '';
         var rid = String(room.id || '').replace(/^n:/, '');
         var lb = $('#roomLinks');
-        if (lb) { lb.innerHTML = linkBar(room.url, LIVE.drive[rid] || [], 'room-links-bar'); lb.hidden = !lb.innerHTML; }
+        if (lb) {
+          var bar = linkBar(room.url, LIVE.drive[rid] || [], 'room-links-bar');
+          bar = bar.replace('</div>', peekBtn(rid, 'lk-btn') + '</div>');
+          lb.innerHTML = bar + driveThumbs(LIVE.drive[rid]) + peekHtml(rid); lb.hidden = !bar;
+        }
       } else {
         status.textContent = room.emoji + ' ' + room.name + ' · 이 브라우저 메모용 방';
         var lb2 = $('#roomLinks'); if (lb2) { lb2.innerHTML = ''; lb2.hidden = true; }
@@ -1155,7 +1204,7 @@
       } else if (it.status === '대기' || it.status === '진행 중') {
         acts = '<button class="ib-btn" data-act="done" type="button">☑ 끝났어요</button>';
       }
-      acts += '<button class="ib-btn" data-act="comment" type="button">💬 한마디</button>' +
+      acts += peekBtn(it.id, 'ib-btn') + '<button class="ib-btn" data-act="comment" type="button">💬 한마디</button>' +
               '<a class="ib-btn ib-link" href="' + esc(it.url) + '" target="_blank" rel="noopener noreferrer">노션</a>' +
               (it.drive || []).filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }).slice(0, 3).map(function (u) {
                 return '<a class="ib-btn ib-link ib-drive" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + linkName(u) + '</a>';
@@ -1167,7 +1216,8 @@
         '<h3 class="ib-title">' + esc(it.title || '(제목 없음)') + '</h3>' +
         (it.result ? '<p class="ib-result">' + esc(it.result) + '</p>' : '') +
         (it.due ? '<p class="ib-due">마감 ' + esc(String(it.due).slice(0, 16).replace('T', ' ')) + '</p>' : '') +
-        '<div class="ib-acts">' + acts + '</div></article>';
+        driveThumbs(it.drive) +
+        '<div class="ib-acts">' + acts + '</div>' + peekHtml(it.id) + '</article>';
     }).join('');
     inboxBadge();
   }
@@ -1317,6 +1367,7 @@
   function renderReportBody(blocks) {
     return blocks.map(function (b) {
       if (b.t === 'h') return '<h4>' + esc(b.text) + '</h4>';
+      if (b.t === 'img') return /^https:\/\//.test(b.url) ? '<figure class="rp-img"><img loading="lazy" alt="" src="' + esc(b.url) + '">' + (b.text ? '<figcaption>' + esc(b.text) + '</figcaption>' : '') + '</figure>' : '';
       if (b.t === 'li') return '<p class="rp-li">• ' + linkifyMentions(esc(b.text)) + '</p>';
       if (b.t === 'q') return '<p class="rp-q">' + linkifyMentions(esc(b.text)) + '</p>';
       if (b.t === 'table') {
@@ -1352,7 +1403,7 @@
           (r.result ? '<span class="report-sum">' + esc(r.result) + '</span>' : '') +
         '</button>' +
         (open ? '<div class="report-body">' +
-          linkBar(r.url, REPORTS.drive[r.id] || r.drive || [], 'report-links') +
+          linkBar(r.url, REPORTS.drive[r.id] || r.drive || [], 'report-links') + driveThumbs(REPORTS.drive[r.id] || r.drive) +
           (body && reportChecks(body).length ? '<div class="rp-check"><p class="rp-check-h">✅ 나영 님이 확인할 것</p>' +
             reportChecks(body).map(function (t) { return '<p class="rp-li">• ' + linkifyMentions(esc(t)) + '</p>'; }).join('') + '</div>' : '') +
           (body ? renderReportBody(body) : '<p class="empty">불러오는 중…</p>') + '</div>' : '') +
