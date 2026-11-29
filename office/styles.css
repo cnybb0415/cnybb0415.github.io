@@ -1416,3 +1416,6 @@ body.chat-typing #panel-meeting.is-live .composer-hint { display: block; }
   .msg-body { max-width: calc(100% - 40px); }
   .msg.is-me .msg-body { max-width: calc(100% - 40px); }
 }
+
+.task-links { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.task-link.task-drive { color: #2f6fb3; }

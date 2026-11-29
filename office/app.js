@@ -241,7 +241,11 @@
         (metrics ? '<div class="metric-row">' + metrics + '</div>' : '') +
         (bullets ? '<ul class="task-bullets">' + bullets + '</ul>' : '') +
         (t.next ? '<p class="task-next"><span aria-hidden="true">⏭</span><span>' + esc(t.next) + '</span></p>' : '') +
-        (t.url ? '<a class="task-link" href="' + esc(t.url) + '" target="_blank" rel="noopener">노션에서 보기 ↗</a>' : '') +
+        ((t.url || (t.drive && t.drive.length)) ? '<div class="task-links">' +
+          (t.url ? '<a class="task-link" href="' + esc(t.url) + '" target="_blank" rel="noopener">노션에서 보기 ↗</a>' : '') +
+          (t.drive || []).filter(function (u) { return /^https:\/\/(drive|docs)\.google\.com\//.test(u); }).map(function (u, i) {
+            return '<a class="task-link task-drive" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">📁 드라이브' + (t.drive.length > 1 ? ' ' + (i + 1) : '') + ' ↗</a>';
+          }).join('') + '</div>' : '') +
         '</article>';
     }).join('');
   }
@@ -1225,7 +1229,7 @@
     if (!j || !Array.isArray(j.tasks)) return;
     DATA.tasks = j.tasks.slice(0, 40).map(function (t) {
       return { id: t.id, url: t.url, emoji: t.emoji, title: t.title, owner: t.owner, tag: t.tag,
-        status: t.status === 'check' ? 'active' : t.status, statusLabel: t.statusLabel, time: t.time, summary: t.summary };
+        status: t.status === 'check' ? 'active' : t.status, statusLabel: t.statusLabel, time: t.time, summary: t.summary, drive: Array.isArray(t.drive) ? t.drive.slice(0, 3) : [] };
     });
     DATA.schedule = j.schedule || [];
     DATA.liveCounts = j.counts || null;
