@@ -1461,3 +1461,36 @@ button.task-link.peek-btn { background: none; border: 0; padding: 0; color: #8a3
 .thumbs .thumb { width: 112px; height: 112px; }
 #roomLinks { flex: 0 0 auto; overflow: hidden; }
 #roomLinks[hidden] { display: none; }
+
+/* 오피스 맵 비서 캐릭터 */
+.crew-layer { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
+.crew { position: absolute; width: 13%; min-width: 52px; transform: translate(-50%, -78%); background: none; border: 0; padding: 0;
+  pointer-events: auto; cursor: pointer; transition: left 1.4s ease, top 1.4s ease; display: flex; flex-direction: column; align-items: center; }
+.crew svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 3px 0 rgba(42,26,51,.18)); }
+.crew-bubble { position: absolute; bottom: 100%; left: 50%; transform: translate(-50%, -2px); white-space: nowrap;
+  background: #fff; border: 2px solid #2a1a33; border-radius: 12px; padding: 2px 7px; font-size: 9.5px; font-weight: 800; color: #2a1a33;
+  box-shadow: 2px 3px 0 rgba(42,26,51,.25); animation: crewPop .5s ease both; }
+.crew-bubble .cb-t { display: inline-block; max-width: 128px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.crew-bubble::after { content: ''; position: absolute; left: 50%; top: 100%; width: 8px; height: 8px; background: #fff; border-right: 2px solid #2a1a33; border-bottom: 2px solid #2a1a33; transform: translate(-50%, -4px) rotate(45deg); }
+.crew-bubble b { color: #d23c8a; }
+.crew-check .crew-bubble { background: #fff6c8; }
+.crew-rest .crew-bubble { background: #efe7ff; }
+.crew-name { margin-top: -2px; font-size: 9.5px; font-weight: 900; color: #fff; background: #2a1a33; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.crew-work .crew-body { animation: crewType .55s ease-in-out infinite alternate; animation-delay: var(--d); transform-origin: 50% 90%; }
+.crew-work .crew-laptop { animation: crewType .55s ease-in-out infinite alternate-reverse; }
+.crew-check .crew-body { animation: crewHop 1.4s ease-in-out infinite; animation-delay: var(--d); transform-origin: 50% 90%; }
+.crew-rest .crew-body { animation: crewSway 3.2s ease-in-out infinite; animation-delay: var(--d); transform-origin: 50% 90%; }
+.crew-eyes { animation: crewBlink 4.2s infinite; transform-origin: 50% 45%; transform-box: fill-box; }
+.crew-z { animation: crewZ 2.4s ease-in-out infinite; }
+.crew-steam { animation: crewZ 2s ease-in-out infinite; }
+@keyframes crewType { from { transform: translateY(0) scaleY(1); } to { transform: translateY(-2px) scaleY(.97); } }
+@keyframes crewHop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-6px); } }
+@keyframes crewSway { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes crewBlink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes crewZ { 0% { opacity: 0; transform: translate(0, 4px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
+@keyframes crewPop { from { opacity: 0; transform: translate(-50%, 4px) scale(.9); } to { opacity: 1; transform: translate(-50%, -2px) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .crew *, .crew { animation: none !important; transition: none !important; } }
+.crew.edge-l .crew-bubble { left: 0; transform: translate(-12%, -2px); animation: none; }
+.crew.edge-r .crew-bubble { left: auto; right: 0; transform: translate(12%, -2px); animation: none; }
+.crew.edge-l .crew-bubble::after { left: 32%; }
+.crew.edge-r .crew-bubble::after { left: 68%; }

@@ -202,8 +202,79 @@
     }).join('');
   }
 
+
+  /* ── 오피스 맵 위 비서 캐릭터: 일하는 중이면 책상, 쉬면 라운지, 말풍선에 지금 하는 일 ── */
+  var CREW = [
+    { name: '귤이', body: '#ffa23a', dark: '#c86a10', hat: 'leaf',   work: [19, 79], rest: [64, 79] },
+    { name: '감이', body: '#ff7a45', dark: '#c4471a', hat: 'calyx',  work: [43, 91], rest: [89, 79] },
+    { name: '클로드', body: '#a78bff', dark: '#6b4fd6', hat: 'spark', work: [64, 56], rest: [77, 77] },
+    { name: '지피티', body: '#4fd1a5', dark: '#1e9c74', hat: 'phones', work: [22, 40], rest: [77, 94] }
+  ];
+  function crewSvg(c, mode) {
+    var hat = c.hat === 'leaf' ? '<path d="M40 14 q10 -12 20 -4 q-8 10 -20 4z" fill="#3fbf5a" stroke="#2a1a33" stroke-width="2.5"/><path d="M40 16 v-6" stroke="#2a1a33" stroke-width="3" stroke-linecap="round"/>'
+      : c.hat === 'calyx' ? '<path d="M28 16 l12 -8 l12 8 l-6 2 l-6 -5 l-6 5z" fill="#3a9a46" stroke="#2a1a33" stroke-width="2.5" stroke-linejoin="round"/>'
+      : c.hat === 'spark' ? '<path d="M40 2 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3z" fill="#ffe14d" stroke="#2a1a33" stroke-width="2"/>'
+      : '<path d="M14 42 q0 -34 26 -34 q26 0 26 34" fill="none" stroke="#2a1a33" stroke-width="4"/><rect x="8" y="36" width="10" height="16" rx="5" fill="#ff7fb8" stroke="#2a1a33" stroke-width="2.5"/><rect x="62" y="36" width="10" height="16" rx="5" fill="#ff7fb8" stroke="#2a1a33" stroke-width="2.5"/>';
+    var eyes = mode === 'rest'
+      ? '<path d="M27 46 q4 -4 8 0 M45 46 q4 -4 8 0" stroke="#2a1a33" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      : '<g class="crew-eyes"><ellipse cx="31" cy="45" rx="3.4" ry="4.4" fill="#2a1a33"/><ellipse cx="49" cy="45" rx="3.4" ry="4.4" fill="#2a1a33"/><circle cx="32.2" cy="43.4" r="1.2" fill="#fff"/><circle cx="50.2" cy="43.4" r="1.2" fill="#fff"/></g>';
+    var prop = mode === 'rest'
+      ? '<g><rect x="54" y="58" width="14" height="13" rx="3" fill="#fff" stroke="#2a1a33" stroke-width="2.5"/><path d="M68 61 q6 0 4 6 q-1 3 -4 2" fill="none" stroke="#2a1a33" stroke-width="2.5"/><path class="crew-steam" d="M58 54 q-3 -4 0 -8 M63 54 q-3 -4 0 -8" stroke="#c9a7ff" stroke-width="2" fill="none" stroke-linecap="round"/></g>'
+      : mode === 'check'
+      ? '<g><rect x="56" y="58" width="18" height="14" rx="3" fill="#fff8d6" stroke="#2a1a33" stroke-width="2.4"/><path d="M59 63 h12 M59 67 h8" stroke="#2a1a33" stroke-width="2"/><text x="60" y="54" font-size="14" font-weight="900" fill="#d23c8a">!</text></g>'
+      : '<g class="crew-laptop"><path d="M20 78 l4 -11 h32 l4 11z" fill="#e8ecf5" stroke="#2a1a33" stroke-width="2.4" stroke-linejoin="round"/><rect x="28" y="69" width="24" height="6" rx="1.5" fill="#c9ef5a"/><path d="M16 79 h48" stroke="#2a1a33" stroke-width="3" stroke-linecap="round"/></g>';
+    return '<svg viewBox="0 0 80 80" aria-hidden="true">' +
+      '<ellipse cx="40" cy="80" rx="24" ry="4" fill="#2a1a33" opacity=".18"/>' +
+      '<g class="crew-body"><ellipse cx="40" cy="48" rx="27" ry="25" fill="' + c.body + '" stroke="#2a1a33" stroke-width="3"/>' +
+      '<ellipse cx="31" cy="34" rx="8" ry="4" fill="#fff" opacity=".55"/>' + hat + eyes +
+      '<ellipse cx="25" cy="54" rx="4.5" ry="2.6" fill="#ff6fa6" opacity=".55"/><ellipse cx="55" cy="54" rx="4.5" ry="2.6" fill="#ff6fa6" opacity=".55"/>' +
+      '<path d="M36 55 q4 4 8 0" stroke="#2a1a33" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>' + prop +
+      (mode === 'rest' ? '<text class="crew-z" x="58" y="20" font-size="13" font-weight="900" fill="#6b4fd6">z</text>' : '') +
+      '</svg>';
+  }
+  function crewState(c) {
+    var st = DATA.crewStaff && DATA.crewStaff[c.name];
+    var mine = (DATA.tasks || []).filter(function (t) { return String(t.owner || '').indexOf(c.name) >= 0 && t.status !== 'done'; });
+    var running = mine.filter(function (t) { return t.statusLabel === '진행 중' || t.statusLabel === '승인됨' || t.statusLabel === '운영 중' || t.statusLabel === '개발 중'; });
+    var checking = mine.filter(function (t) { return t.raw === 'check'; });
+    var waiting = mine.filter(function (t) { return t.statusLabel === '대기'; });
+    if (st && !st.running && !st.check && !st.waiting) return { mode: 'rest', lines: ['쉬는 중 ☕'], task: null };
+    if (running.length) return { mode: 'work', lines: running.map(function (t) { return t.title; }), task: running[0] };
+    if (checking.length) return { mode: 'check', lines: checking.map(function (t) { return '나영 님 확인 기다려요 · ' + t.title; }), task: checking[0] };
+    if (waiting.length) return { mode: 'work', lines: waiting.map(function (t) { return '곧 시작 · ' + t.title; }), task: waiting[0] };
+    return { mode: 'rest', lines: ['쉬는 중 ☕'], task: null };
+  }
+  var CREW_TICK = 0;
+  function shortTitle(t) { t = String(t || '').replace(/^\[[^\]]+\]\s*/, ''); return t.length > 22 ? t.slice(0, 21) + '…' : t; }
+  function renderCrew() {
+    var wrap = document.querySelector('.map-wrap');
+    if (!wrap) return;
+    var layer = document.getElementById('crewLayer');
+    if (!layer) { layer = document.createElement('div'); layer.id = 'crewLayer'; layer.className = 'crew-layer'; wrap.appendChild(layer); }
+    layer.innerHTML = CREW.map(function (c, i) {
+      var s = crewState(c);
+      var pos = s.mode === 'rest' ? c.rest : c.work;
+      var line = s.lines[CREW_TICK % s.lines.length] || '';
+      var more = s.lines.length > 1 ? ' <b>+' + (s.lines.length - 1) + '</b>' : '';
+      var edge = pos[0] < 26 ? ' edge-l' : pos[0] > 74 ? ' edge-r' : '';
+      return '<button type="button" class="crew crew-' + s.mode + edge + '" style="left:' + pos[0] + '%;top:' + pos[1] + '%;--d:' + (i * 0.35) + 's" ' +
+        (s.task && s.task.url ? 'data-crew-url="' + esc(s.task.url) + '"' : 'data-go="staff"') + ' aria-label="' + esc(c.name + ' — ' + line) + '">' +
+        '<span class="crew-bubble"><span class="cb-t">' + esc(shortTitle(line)) + '</span>' + more + '</span>' +
+        crewSvg(c, s.mode) +
+        '<span class="crew-name">' + esc(c.name) + (s.mode === 'work' ? ' · 작업 중' : s.mode === 'check' ? ' · 확인 대기' : ' · 휴식') + '</span>' +
+        '</button>';
+    }).join('');
+  }
+  setInterval(function () { if (document.hidden || state.tab !== 'map') return; CREW_TICK++; renderCrew(); }, 4500);
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-crew-url]');
+    if (!b) return;
+    window.open(b.getAttribute('data-crew-url'), '_blank', 'noopener');
+  });
+
   /* ── render: map ───────────────────────── */
   function renderMap() {
+    renderCrew();
     var h = DATA.headline || {};
     if ($('#heroLabel')) $('#heroLabel').textContent = h.label || '';
     if ($('#heroTitle')) $('#heroTitle').textContent = h.title || '';
@@ -1307,10 +1378,11 @@
     if (!j || !Array.isArray(j.tasks)) return;
     DATA.tasks = j.tasks.slice(0, 40).map(function (t) {
       return { id: t.id, url: t.url, emoji: t.emoji, title: t.title, owner: t.owner, tag: t.tag,
-        status: t.status === 'check' ? 'active' : t.status, statusLabel: t.statusLabel, time: t.time, summary: t.summary, drive: Array.isArray(t.drive) ? t.drive.slice(0, 3) : [] };
+        status: t.status === 'check' ? 'active' : t.status, raw: t.status, statusLabel: t.statusLabel, time: t.time, summary: t.summary, drive: Array.isArray(t.drive) ? t.drive.slice(0, 3) : [] };
     });
     DATA.schedule = j.schedule || [];
     DATA.liveCounts = j.counts || null;
+    DATA.crewStaff = j.staff || null;
     DATA.updatedAt = j.at || DATA.updatedAt;
     var list = DATA.assistants || [];
     if (!list.some(function (a) { return a.name === '감이'; })) list.push(GAMI_PROFILE);
