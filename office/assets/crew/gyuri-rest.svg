@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 150" width="320" height="300"><defs>
+<filter id="stk" x="-20%" y="-20%" width="140%" height="140%">
+ <feMorphology in="SourceAlpha" operator="dilate" radius="3.2" result="d"/>
+ <feFlood flood-color="#ffffff"/><feComposite in2="d" operator="in" result="w"/>
+ <feOffset in="d" dx="0" dy="3" result="sd"/><feFlood flood-color="#3a2340" flood-opacity=".22"/><feComposite in2="sd" operator="in" result="s"/>
+ <feMerge><feMergeNode in="s"/><feMergeNode in="w"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter>
+<radialGradient id="bodyG" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#ff9a2e"/></radialGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6f1"/><stop offset="1" stop-color="#f6b9d3"/></linearGradient>
+<linearGradient id="lid" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7f9ff"/><stop offset="1" stop-color="#cfd6ea"/></linearGradient>
+<radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#d9f7ff" stop-opacity=".9"/><stop offset="1" stop-color="#d9f7ff" stop-opacity="0"/></radialGradient>
+<linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9e2"/><stop offset="1" stop-color="#f58cbd"/></linearGradient>
+<pattern id="chk" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#fff4fa"/><rect width="5" height="5" fill="#b9a4ff"/><rect x="5" y="5" width="5" height="5" fill="#b9a4ff"/></pattern>
+</defs><style>
+.bob{animation:bob 1.1s ease-in-out infinite alternate;transform-origin:80px 110px}
+.pawL{animation:tapL .28s ease-in-out infinite alternate}
+.pawR{animation:tapL .28s ease-in-out infinite alternate-reverse}
+.blink{animation:blink 4s infinite;transform-origin:80px 62px}
+.glow{animation:flick 1.6s ease-in-out infinite alternate}
+.steam path{animation:steam 2.2s ease-in-out infinite}.steam path+path{animation-delay:.7s}
+.spark{animation:pop 1.8s ease-in-out infinite}.spark+.spark{animation-delay:.9s}
+.breath{animation:breath 2.8s ease-in-out infinite;transform-origin:80px 118px}
+.z{animation:zz 2.6s ease-in-out infinite}.z+.z{animation-delay:.9s}.z+.z+.z{animation-delay:1.8s}
+.note{animation:zz 3s ease-in-out infinite .4s}
+.hop{animation:hop 1.3s ease-in-out infinite;transform-origin:80px 128px}
+.look{animation:look 3.2s ease-in-out infinite}
+.alert{animation:alert 1s ease-in-out infinite;transform-origin:120px 26px}
+.foot{animation:tapL .35s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-1.6px)}}
+@keyframes tapL{to{transform:translateY(-3px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@keyframes flick{from{opacity:.55}to{opacity:1}}
+@keyframes steam{0%{opacity:0;transform:translateY(4px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-10px)}}
+@keyframes pop{0%,100%{opacity:0;transform:scale(.4)}40%{opacity:1;transform:scale(1)}}
+@keyframes breath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.02,.975)}}
+@keyframes zz{0%{opacity:0;transform:translate(0,6px)}35%{opacity:1}100%{opacity:0;transform:translate(10px,-16px)}}
+@keyframes hop{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-5px)}}
+@keyframes look{0%,40%{transform:translateX(0)}50%,85%{transform:translateX(2.4px)}}
+@keyframes alert{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style><g filter="url(#stk)"><ellipse cx="80" cy="140" rx="64" ry="6" fill="#3a2340" opacity=".15"/><path d="M18 128 q-6 -40 30 -56 q32 -14 66 -2 q34 14 30 58 q-62 12 -126 0z" fill="url(#bag)" stroke="#3a2340" stroke-width="3"/><path d="M40 84 q20 -8 40 -6" stroke="#fff" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/><g class="breath"><g><ellipse cx="78" cy="84" rx="29" ry="26.970000000000002" fill="url(#bodyG)" stroke="#3a2340" stroke-width="3"/><ellipse cx="66.98" cy="69.5" rx="8.7" ry="4.0600000000000005" fill="#fff" opacity=".7" transform="rotate(-20 66.98 69.5)"/><path d="M78 63.03 v-9" stroke="#3a2340" stroke-width="3" stroke-linecap="round"/><path d="M78 55.03 q14 -14 26 -5 q-11 13 -26 5z" fill="#57c96b" stroke="#3a2340" stroke-width="2.6"/><path d="M82 54.03 q9 -4 16 -3" stroke="#2f9e48" stroke-width="1.6" fill="none"/><path d="M63 82 q5 4 10 0 M83 82 q5 4 10 0" stroke="#3a2340" stroke-width="2.8" fill="none" stroke-linecap="round"/><ellipse cx="61" cy="90" rx="5" ry="2.8" fill="#ff6f8e" opacity=".6"/><ellipse cx="95" cy="90" rx="5" ry="2.8" fill="#ff6f8e" opacity=".6"/><path d="M74 90 q4 4 8 0" stroke="#3a2340" stroke-width="2.6" fill="none" stroke-linecap="round"/></g><path d="M40 108 q38 -12 80 0 l6 24 q-46 10 -92 0z" fill="url(#chk)" stroke="#3a2340" stroke-width="3" stroke-linejoin="round"/><rect x="96" y="92" width="16" height="15" rx="4" fill="#fff" stroke="#3a2340" stroke-width="2.6"/><rect x="99" y="97" width="10" height="5" rx="2" fill="#c8a37a"/><ellipse cx="104" cy="108" rx="7" ry="5" fill="#ff9a2e" stroke="#3a2340" stroke-width="2.6"/></g><g class="steam"><path d="M101 88 q-3 -5 0 -10" stroke="#c9b3ff" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M108 88 q-3 -5 0 -10" stroke="#c9b3ff" stroke-width="2.4" fill="none" stroke-linecap="round"/></g><text class="z" x="108" y="46" font-family="Arial Black,Arial" font-weight="900" font-size="15" fill="#8f6cf0" stroke="#fff" stroke-width="3" paint-order="stroke">Z</text><text class="z" x="120" y="34" font-family="Arial Black,Arial" font-weight="900" font-size="12" fill="#8f6cf0" stroke="#fff" stroke-width="3" paint-order="stroke">z</text><text class="z" x="130" y="24" font-family="Arial Black,Arial" font-weight="900" font-size="9" fill="#8f6cf0" stroke="#fff" stroke-width="3" paint-order="stroke">z</text><text class="note" x="26" y="56" font-size="15" fill="#ff7fb8" stroke="#fff" stroke-width="2.5" paint-order="stroke">♪</text></g></svg>
