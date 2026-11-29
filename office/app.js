@@ -375,7 +375,7 @@
         if (lb) {
           var bar = linkBar(room.url, LIVE.drive[rid] || [], 'room-links-bar');
           bar = bar.replace('</div>', peekBtn(rid, 'lk-btn') + '</div>');
-          lb.innerHTML = bar + driveThumbs(LIVE.drive[rid]) + peekHtml(rid); lb.hidden = !bar;
+          lb.innerHTML = bar + peekHtml(rid); lb.hidden = !bar;
         }
       } else {
         status.textContent = room.emoji + ' ' + room.name + ' · 이 브라우저 메모용 방';

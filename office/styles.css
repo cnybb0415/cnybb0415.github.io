@@ -1453,3 +1453,11 @@ button.task-link.peek-btn { background: none; border: 0; padding: 0; color: #8a3
 .rp-img img { max-width: 100%; border-radius: 12px; border: 1.5px solid #e6c9da; display: block; }
 .rp-img figcaption { font-size: 12px; color: #7b6a86; margin-top: 4px; }
 #roomLinks .peek { max-height: 46vh; overflow-y: auto; }
+
+/* 회의실: 링크 줄은 한 줄만, 펼친 내용은 대화 위에 겹치지 않게 접히는 상자로 */
+#roomLinks { position: relative; z-index: 1; }
+#roomLinks .peek { max-height: 38vh; overflow-y: auto; margin-bottom: 8px; }
+.thumb.is-broken { width: auto !important; height: auto !important; border-radius: 999px; }
+.thumbs .thumb { width: 112px; height: 112px; }
+#roomLinks { flex: 0 0 auto; overflow: hidden; }
+#roomLinks[hidden] { display: none; }
