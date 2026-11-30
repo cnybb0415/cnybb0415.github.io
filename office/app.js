@@ -247,8 +247,17 @@
   var CREW_TICK = 0;
   function shortTitle(t) { t = String(t || '').replace(/^\[[^\]]+\]\s*/, ''); return t.length > 22 ? t.slice(0, 21) + '…' : t; }
   function renderCrew() {
+    if (!DATA) return;
     var wrap = document.querySelector('.map-wrap');
     if (!wrap) return;
+    if (window.Office3D && window.Office3D.ready) {
+      var old = document.getElementById('crewLayer'); if (old) old.remove();
+      window.Office3D.update(CREW.map(function (c) {
+        var s3 = crewState(c), line = s3.lines[CREW_TICK % s3.lines.length] || '';
+        return { id: c.id, name: c.name, mode: s3.mode, line: shortTitle(line), more: s3.lines.length > 1 ? s3.lines.length - 1 : 0, url: s3.task && s3.task.url };
+      }));
+      return;
+    }
     var layer = document.getElementById('crewLayer');
     if (!layer) { layer = document.createElement('div'); layer.id = 'crewLayer'; layer.className = 'crew-layer'; wrap.appendChild(layer); }
     layer.innerHTML = CREW.map(function (c, i) {
@@ -266,6 +275,7 @@
     }).join('');
   }
   setInterval(function () { if (document.hidden || state.tab !== 'map') return; CREW_TICK++; renderCrew(); }, 4500);
+  document.addEventListener('office3d-ready', function () { renderCrew(); });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-crew-url]');
     if (!b) return;
