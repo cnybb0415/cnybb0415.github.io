@@ -1498,21 +1498,31 @@ button.task-link.peek-btn { background: none; border: 0; padding: 0; color: #8a3
 .crew-img { width: 100%; height: auto; display: block; pointer-events: none; user-select: none; }
 .crew-name { margin-top: -6px; }
 
-/* 3D 오피스 */
-.map-wrap.is-3d { background: linear-gradient(160deg, #ffe3f1 0%, #e9ddff 55%, #d6efff 100%); }
+/* 3D 오피스 — Y2K 3D 리디자인 (크롬·홀로그램·캔디) */
+html .map-wrap.is-3d.map-wrap { background: linear-gradient(180deg, #241a4d 0%, #6b49a8 45%, #ff9ed0 100%); }
 .map-wrap.is-3d picture, .map-wrap.is-3d .room-pin, .map-wrap.is-3d .crew-layer { display: none !important; }
 .office3d { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; }
 .office3d canvas { width: 100% !important; height: 100% !important; display: block; }
 .o3-overlay { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 .o3-tag, .o3-room { position: absolute; left: 0; top: 0; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer; will-change: transform; }
 .o3-tag > span { display: block; }
-.o3-bub { position: absolute; bottom: 4px; left: 0; transform: translateX(-50%); white-space: nowrap; background: #fff; border: 2px solid #2a1a33; border-radius: 12px;
-  padding: 2px 8px; font-size: 10px; font-weight: 800; color: #2a1a33; box-shadow: 2px 3px 0 rgba(42,26,51,.22); }
-.o3-bub .cb-t { display: inline-block; max-width: 104px; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+.o3-bub { position: absolute; bottom: 4px; left: 0; transform: translateX(-50%); white-space: normal; text-align: center; line-height: 1.25; width: max-content; max-width: 88px;
+  background: linear-gradient(180deg, #ffffff 0%, #fff0f9 100%);
+  border: 2px solid #ff74bf; border-radius: 13px; color: #4a1f3d;
+  padding: 2px 7px; font-size: 9.5px; font-weight: 900; letter-spacing: -0.2px;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.85) inset, 0 2px 0 rgba(255,116,191,.35), 0 4px 10px rgba(122,40,96,.28); }
+.o3-bub .cb-t { display: inline; overflow-wrap: break-word; }
 .o3-bub b { color: #d23c8a; margin-left: 3px; }
-.o3-bub::after { content: ''; position: absolute; left: 50%; top: 100%; width: 7px; height: 7px; background: inherit; border-right: 2px solid #2a1a33; border-bottom: 2px solid #2a1a33; transform: translate(-50%, -3.5px) rotate(45deg); }
-.o3-name { position: absolute; top: 6px; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 9px; font-weight: 900; color: #fff; background: #2a1a33; border-radius: 999px; padding: 1px 7px; opacity: .9; }
-.o3-check .o3-bub { background: #fff3b8; }
-.o3-rest .o3-bub { background: #efe6ff; }
+.o3-bub::after { content: ''; position: absolute; left: 50%; top: 100%; width: 7px; height: 7px; background: inherit; border-right: 2px solid #ff74bf; border-bottom: 2px solid #ff74bf; transform: translate(-50%, -3.5px) rotate(45deg); }
+.o3-name { display: block; font-size: 7.5px; font-weight: 900; letter-spacing: -0.1px; color: #b0357c; line-height: 1.15; margin-bottom: 1px; }
+.o3-check .o3-bub { background: linear-gradient(180deg, #fffbe0 0%, #ffe680 100%); border-color: #ffb300; box-shadow: 0 0 0 1px rgba(255,255,255,.9) inset, 0 2px 0 rgba(255,179,0,.4), 0 4px 10px rgba(160,100,0,.3); }
+.o3-check .o3-bub::after { border-right-color: #ffb300; border-bottom-color: #ffb300; }
+.o3-rest .o3-bub { background: linear-gradient(180deg, #ffffff 0%, #e6d8ff 100%); border-color: #a98bff; box-shadow: 0 0 0 1px rgba(255,255,255,.9) inset, 0 2px 0 rgba(169,139,255,.4), 0 4px 10px rgba(60,30,120,.3); }
+.o3-rest .o3-bub::after { border-right-color: #a98bff; border-bottom-color: #a98bff; }
+.o3-work .o3-bub { box-shadow: 0 0 0 1px rgba(255,255,255,.9) inset, 0 2px 0 rgba(255,116,191,.35), 0 4px 10px rgba(200,40,130,.3), 0 0 14px rgba(255,116,191,.45); }
 .o3-room { transform-origin: 0 0; }
-.o3-room { font-size: 11px; font-weight: 900; color: #8a3c7a; background: rgba(255,255,255,.9); border: 2px solid #f0bfd8; border-radius: 999px; padding: 3px 10px; white-space: nowrap; margin-left: -40px; box-shadow: 0 3px 8px rgba(138,60,122,.18); }
+.o3-room { font-size: 10px; font-weight: 900; letter-spacing: -0.1px; color: #402a63; margin-left: -40px; white-space: nowrap;
+  padding: 3px 11px; border-radius: 999px; border: 1.5px solid #ffffff;
+  background: linear-gradient(178deg, #ffffff 0%, #efe8ff 34%, #c3b0ea 52%, #fbf8ff 100%);
+  text-shadow: 0 1px 0 #ffffff; box-shadow: 0 0 0 1px rgba(180,150,230,.5), 0 3px 9px rgba(50,20,90,.4), 0 0 12px rgba(255,140,210,.45); }
+.o3-room:hover, .o3-tag:hover { filter: brightness(1.06); }
