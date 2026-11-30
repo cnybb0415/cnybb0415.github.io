@@ -531,8 +531,9 @@
   function bubbleHtml(text) {
     var body = linkifyMentions(esc(readable(text)));
     var long = String(text || '').length > 320;
-    return '<div class="bubble' + (long ? ' is-long' : '') + '">' + body +
-      (long ? '<button class="bubble-more" type="button" data-more="1">더 보기 ▾</button>' : '') + '</div>';
+    if (!long) return '<div class="bubble">' + body + '</div>';
+    return '<div class="bubble is-long"><div class="bubble-text">' + body + '</div>' +
+      '<button class="bubble-more" type="button" data-more="1">더 보기 ▾</button></div>';
   }
 
   /* 위를 읽는 중에 새 말이 오면 '새 말 ↓' 버튼으로만 알려요 (자동으로 끌어내리지 않음) */
