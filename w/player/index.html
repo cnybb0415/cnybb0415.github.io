@@ -41,7 +41,7 @@
   .bar{height:4px;border-radius:9px;background:rgba(255,255,255,.7);overflow:hidden}
   .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b9a5ff,#ff9fd0);transition:width .5s}
   .ctrl{display:flex;gap:6px;align-items:center}
-  .ctrl button{height:32px;min-width:38px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.85);color:var(--acc);font-size:13px;box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(70,57,63,.12)}
+  .ctrl button{white-space:nowrap;flex:none;height:32px;min-width:38px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.85);color:var(--acc);font-size:13px;box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(70,57,63,.12)}
   .ctrl .play{padding:0 14px;color:#5d4a6b;font-weight:800;font-size:11px;letter-spacing:.08em}
   .ctrl .on{background:#efe7ff}
   .list{display:none}
@@ -53,7 +53,16 @@
     .list button.cur span:last-child{color:var(--ink)}
     .list button.cur .num{background:#efe7ff}
   }
-  @media (max-width:440px){ .player{gap:8px} .pill,.meta,.dash{display:none} .hero{font-size:20px} .deck{padding:12px 10px;justify-content:center} .ctrl button{min-width:30px;padding:0 8px} .ctrl{flex-wrap:wrap} .ctrl .play{flex:1 0 100%;padding:0 10px} .ctrl button:not(.play){flex:1;min-width:0;padding:0} }
+  @media (max-width:440px){
+    .player{gap:8px} .pill,.meta,.dash,.hero{display:none}
+    .deck{padding:12px 10px;justify-content:center;gap:10px}
+    .now{border-radius:14px;align-items:flex-start;padding:6px 8px 6px 6px}
+    .now .t{white-space:normal;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;font-size:11.5px;line-height:1.35}
+    .now .t b.mq{padding-left:0;animation:none}
+    .ctrl{flex-wrap:wrap} .ctrl button{flex:1 1 0;min-width:0;padding:0}
+    .ctrl .play{flex:1 0 100%}
+  }
+  @media (max-width:360px){ #shuf{display:none} .now .num{display:none} .now{padding:6px 8px} }
 
   /* ── 만들기 화면 ── */
   .make{max-width:560px;margin:12px auto;padding:22px;display:none}
