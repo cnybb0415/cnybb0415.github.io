@@ -16,42 +16,37 @@
   /* ── 스킨 B: 젤리 바디 + 크롬 베젤 (감이 시안 skin-B_Y2K젤리크롬) ── */
   .player{height:100%;max-height:260px;display:flex;gap:12px;padding:8px;align-items:stretch}
   .jelly{position:relative;border-radius:22px;overflow:hidden;
-    background:linear-gradient(160deg,#FFEEF7 0%,#E7E3FF 55%,#D5EEFF 100%);
-    box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--chrome),inset 0 0 0 5px #9a93ad,0 2px 0 #9a93ad,0 6px 18px rgba(70,57,63,.12)}
-  .jelly::before{content:"";position:absolute;left:8%;top:-30%;width:60%;height:60%;border-radius:50%;
-    background:radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0));pointer-events:none}
-  .screen.jelly::after{display:none}
-  .jelly::after{content:"✦";position:absolute;right:16px;top:12px;color:#fff;font-size:16px;text-shadow:0 0 6px #fff;pointer-events:none}
+    background:linear-gradient(160deg,#FBF4F8 0%,#F1EEFB 55%,#EAF2FA 100%);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.9),0 0 0 1px #d9d3e6,0 4px 14px rgba(70,57,63,.08)}
+
   .screen{flex:none;width:214px;height:214px;align-self:center;padding:7px}
-  .screen .in{width:100%;height:100%;border-radius:16px;overflow:hidden;background:#1d1824}
+  .screen .in{width:100%;height:100%;border-radius:14px;overflow:hidden;background:#1d1824}
   .screen iframe,.screen #yt{width:100%;height:100%;display:block}
-  .deck{flex:1;min-width:0;padding:14px 16px 12px;display:flex;flex-direction:column;gap:7px}
-  .pill{align-self:flex-start;background:rgba(255,255,255,.85);border-radius:99px;padding:4px 12px;font-size:10px;font-weight:800;color:#5d4a6b;box-shadow:0 1px 0 #fff inset}
-  .hero{font:900 clamp(22px,7vw,40px)/1 "Arial Black","Pretendard",sans-serif;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-    background:linear-gradient(180deg,#f4f3fb 0%,#a9a3cf 45%,#8f88b8 55%,#fff 100%);-webkit-background-clip:text;background-clip:text;color:transparent;
-    filter:drop-shadow(2px 2px 0 #8a7f99)}
+  .deck{flex:1;min-width:0;padding:14px 18px 12px;display:flex;flex-direction:column;gap:8px;justify-content:center}
+  .pill{align-self:flex-start;font-size:9.5px;font-weight:600;color:var(--sub);letter-spacing:.2em}
+  .hero{font:300 clamp(22px,6vw,34px)/1.05 "Helvetica Neue",Helvetica,"Pretendard",Arial,sans-serif;letter-spacing:.18em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
   .meta{color:var(--sub);font-size:11px}
-  .dash{border-top:2px dashed rgba(255,255,255,.9)}
-  .now{display:flex;align-items:center;gap:8px;background:#fff;border-radius:99px;padding:5px 10px 5px 5px;min-width:0}
-  .num{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #c5b6d6;display:grid;place-items:center;font-size:10px;font-weight:800;color:#6d5a7c}
+  .dash{border-top:1px solid #e2dbec}
+  .now{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.75);border-radius:12px;padding:5px 10px 5px 5px;min-width:0}
+  .num{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid #d6cde3;display:grid;place-items:center;font-size:10px;font-weight:800;color:#6d5a7c}
   .now .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;color:var(--ink)}
   .now .t b{display:inline-block;font-weight:600}
   .now .t b.mq{padding-left:100%;animation:mq 14s linear infinite}
   @keyframes mq{to{transform:translateX(-100%)}}
-  .bar{height:4px;border-radius:9px;background:rgba(255,255,255,.7);overflow:hidden}
-  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b9a5ff,#ff9fd0);transition:width .5s}
+  .bar{height:2px;border-radius:9px;background:#e2dbec;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:#8f84a8;transition:width .5s}
   .ctrl{display:flex;gap:6px;align-items:center}
-  .ctrl button{white-space:nowrap;flex:none;height:32px;min-width:38px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.85);color:var(--acc);font-size:13px;box-shadow:0 1px 0 #fff inset,0 1px 2px rgba(70,57,63,.12)}
-  .ctrl .play{padding:0 14px;color:#5d4a6b;font-weight:800;font-size:11px;letter-spacing:.08em}
-  .ctrl .on{background:#efe7ff}
+  .ctrl button{white-space:nowrap;flex:none;height:32px;min-width:38px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.85);color:#6d6280;font-size:13px;box-shadow:0 0 0 1px #e2dbec}
+  .ctrl .play{padding:0 14px;background:var(--ink);color:#fff;font-weight:600;font-size:10.5px;letter-spacing:.14em;box-shadow:none}
+  .ctrl .on{background:#ebe6f4}
   .list{display:none}
   /* 넓을 때(PC): 곡 목록을 흰 알약 줄로 */
   @media (min-width:640px){
     .list{display:flex;flex-direction:column;gap:6px;flex:none;width:210px;overflow:auto;padding:14px 12px}
-    .list button{display:flex;align-items:center;gap:8px;background:#fff;border-radius:99px;padding:4px 10px 4px 4px;text-align:left;min-width:0}
+    .list button{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.75);border-radius:12px;padding:4px 10px 4px 4px;text-align:left;min-width:0}
     .list button span:last-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sub)}
     .list button.cur span:last-child{color:var(--ink)}
-    .list button.cur .num{background:#efe7ff}
+    .list button.cur .num{background:var(--ink);color:#fff;border-color:var(--ink)}
   }
   @media (max-width:440px){
     .player{gap:8px} .pill,.meta,.dash,.hero{display:none}
@@ -91,7 +86,7 @@
       <button id="play" class="play mono" title="재생">PLAY ▶</button>
       <button id="prev" title="이전 곡">⏮</button>
       <button id="next" title="다음 곡">⏭</button>
-      <button id="shuf" title="섞어 듣기">🔀</button>
+      <button id="shuf" title="섞어 듣기">⤮</button>
     </div>
   </div>
   <div class="list jelly" id="list"></div>
