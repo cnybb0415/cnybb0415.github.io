@@ -1,0 +1,37 @@
+/* STAGE LOG 위젯 공통 톤 (12/2 확정 — 💿 셋리스트 카세트 fbfb6ea 기준)
+   나영 님 12/1 11:19 "SETLIST 글씨 너무 반짝거리고 유치해" →
+   크롬 그라데이션 글자 · ✦/★ 반짝이 · 광택 덩어리 · 두꺼운 베젤 금지.
+   새 위젯(⏰ 카운트다운 · 🧾 영수증 · ⚾ 승률 전광판)은 이 값을 그대로 가져다 씁니다. */
+:root{
+  /* 글자 */
+  --sl-ink:#46393F;          /* 본문·숫자 잉크 */
+  --sl-sub:#7d6f86;          /* 보조 글자 */
+  --sl-sans:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
+  --sl-mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sl-hero-weight:300;      /* 큰 글자는 가늘게 */
+  --sl-hero-track:.18em;     /* 대문자 자간 넓게 */
+
+  /* 바탕 — 파스텔은 아주 옅게, 위젯마다 한 가지 계열 */
+  --sl-bg-b:linear-gradient(160deg,#FFEEF7 0%,#E7E3FF 55%,#D5EEFF 100%); /* 스킨 B */
+  --sl-bg-a:linear-gradient(158deg,#FFFDF8 0%,#F9F2EA 62%,#F6EDE4 100%); /* 스킨 A 종이 */
+
+  /* 테두리 — 바깥 1px 하나만 */
+  --sl-line:#cfc6de;
+  --sl-ring:0 0 0 1px var(--sl-line);
+
+  /* 버튼 — 강조 버튼 하나만 진한 잉크, 나머지는 흰 알약 + 1px */
+  --sl-btn-strong-bg:var(--sl-ink);
+  --sl-btn-strong-fg:#fff;
+  --sl-btn-bg:rgba(255,255,255,.85);
+  --sl-btn-ring:0 0 0 1px #e2dbec;
+
+  /* 크기 */
+  --sl-h:260px;              /* 노션 임베드 높이 */
+  --sl-max:760px;            /* 넓은 PC 최대폭, 가운데 정렬 */
+}
+/* 규칙
+   - 440px 이하: 제목 13px 한 줄로 줄여 유지, 360px 이하만 숨김
+   - 흐르는 글자(마퀴)는 칸을 넘칠 때(scrollWidth > clientWidth)만
+   - 숫자는 정수로 (71%, D-12) — 소수점 금지
+   - 아이콘은 OS 글리프 대신 인라인 SVG 12px
+   - 구분선은 1px 점선: repeating-linear-gradient(90deg,var(--sl-line) 0 4px,transparent 4px 8px) */

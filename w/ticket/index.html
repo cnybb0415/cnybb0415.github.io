@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>STAGE LOG · 티켓 스텁 캘린더</title>
+<!--
+  STAGE LOG — 공연·직관 다이어리 / 위젯 1호 · 티켓 스텁 캘린더
+  · 설계서 v0 「8. 만드는 순서」 1단계(/w/demo) — 가짜 데이터로 화면만
+  · 높이 260px(노션 임베드) 고정, 넓이 3단: PC 3칸 · 아이패드 2칸 · 폰 1칸
+  · 스킨 A(티켓 스텁): 절취선 노치 · 바코드 · 좌석/날짜 모노 타이포
+  · 외부 리소스 0 — 폰트·이미지·스크립트 전부 인라인
+  · 12/2 톤 정리(w/_tone): 잉크 #46393F · 굵은 글자→가는 글자(날짜 300) · ★ 반짝이 제거 · 바깥 1px 한 단계 진하게
+  · 표시 숫자는 전부 정수(D-day·연·월·일) — 소수점·'A%' 꼬리 없음
+-->
+<style>
+:root{
+  --page:#F4EEE7;
+  --paper:#FFFDF8; --paper2:#F9F2EA;
+  --ink:#46393F; --ink2:#6B6068;
+  --rose:#B26E84; --gray:#92868E; --gray2:#A99EA5;
+  --line:#E7DBD3; --line2:#D9CAC2;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,"Liberation Mono","Noto Sans Mono CJK KR",monospace;
+  --sans:"Apple SD Gothic Neo","Noto Sans KR","Noto Sans CJK KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
+  --gap:12px; --pad:12px;
+  --card-h:min(calc(100vh - (var(--pad) * 2)), 260px);   /* 260px 임베드 = 236px 카드 · 더 큰 임베드에서는 티켓 비율 유지 */
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{background:var(--page);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+
+/* ── 보드: 3칸 → 2칸 → 1칸 ───────────────────────────── */
+.board{
+  height:100%;width:100%;max-width:1248px;margin:0 auto;
+  display:flex;flex-wrap:wrap;gap:var(--gap);padding:var(--pad);
+  align-content:safe center;overflow-y:auto;overflow-x:hidden;
+  --cols:3;
+}
+.stub{flex:0 0 calc((100% - var(--gap) * (var(--cols) - 1)) / var(--cols));height:var(--card-h);min-width:0}
+@media (max-width:1023px){.board{--cols:2}}
+@media (max-width:639px){.board{--cols:1}}
+
+.board::-webkit-scrollbar{width:6px}
+.board::-webkit-scrollbar-thumb{background:#DFD2C9;border-radius:6px}
+.board{scrollbar-width:thin;scrollbar-color:#DFD2C9 transparent}
+
+/* ── 티켓 스텁 ──────────────────────────────────────── */
+.stub{
+  position:relative;display:flex;container-type:inline-size;
+  border-radius:14px;
+  background:linear-gradient(158deg,var(--paper) 0%,var(--paper2) 62%,#F6EDE4 100%);
+  box-shadow:0 0 0 1px var(--line2), 0 1px 0 rgba(255,255,255,.9) inset, 0 3px 10px rgba(70,57,63,.06);
+}
+/* 모눈종이 결 — 아주 옅게 */
+.stub::before{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background-image:radial-gradient(rgba(78,70,80,.075) .55px, transparent .56px);
+  background-size:7px 7px;
+}
+/* 절취선 */
+.stub::after{
+  content:"";position:absolute;left:var(--spine);top:9px;bottom:9px;width:0;
+  border-left:1.5px dashed var(--line2);
+}
+.notch{position:absolute;left:var(--spine);width:16px;height:16px;border-radius:50%;
+  background:var(--page);transform:translate(-50%,-50%);
+  box-shadow:inset 0 1.5px 2.5px rgba(78,70,80,.16);z-index:2}
+.notch.t{top:0}
+.notch.b{top:100%}
+
+/* ── 왼쪽 척추(spine) ───────────────────────────────── */
+.spine{
+  flex:0 0 var(--spine);display:flex;flex-direction:column;align-items:center;
+  justify-content:space-between;padding:13px 0 12px;z-index:1;
+}
+.spine-word{
+  writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;padding-inline:2px;
+  font:500 10px/1 var(--sans);letter-spacing:.26em;color:var(--ink);
+}
+.spine-foot{display:flex;flex-direction:column;align-items:center;gap:3px}
+.spine-foot b{font:600 5px/1 var(--mono);letter-spacing:.09em;color:var(--gray);white-space:nowrap}
+.spine-foot .no{font:500 5px/1 var(--mono);letter-spacing:0;color:var(--gray2);white-space:nowrap}
+.spine-foot .star{font-size:9px;color:var(--rose);line-height:1;opacity:.9}
+.spine-foot .yr{font:600 5.6px/1 var(--mono);letter-spacing:.08em;color:var(--rose);opacity:.8}
+
+/* ── 오른쪽 본문 ────────────────────────────────────── */
+.body{flex:1 1 auto;min-width:0;padding:12px 14px 11px 14px;display:flex;flex-direction:column;
+  justify-content:flex-start;z-index:1}
+.head{display:flex;flex-direction:column;gap:5px}
+.cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.cap span{font:600 8px/1 var(--mono);letter-spacing:.20em;color:var(--gray);white-space:nowrap}
+.cap .monyr{color:var(--rose);opacity:.85}
+.cap-rule{height:1px;background:var(--line)}
+
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:9px}
+.date{display:flex;align-items:baseline;min-width:0;font-family:var(--mono);color:var(--ink)}
+.date b{font-size:40px;font-size:clamp(28px,10cqw,40px);font-weight:300;letter-spacing:-.03em;line-height:.95}
+.date i{font-style:normal;font-size:29px;font-size:clamp(20px,7.2cqw,29px);color:#CFC2BA;margin:0 2px;font-weight:400}
+.date b.r{color:var(--rose)}
+.date .wd{font:600 9.5px/1 var(--mono);letter-spacing:.14em;color:var(--gray);margin-left:8px;transform:translateY(-2px)}
+
+.dd{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right;
+  border-left:1px solid var(--line);padding-left:10px;flex:0 0 auto}
+.dd .k{font:600 7px/1 var(--mono);letter-spacing:.18em;color:var(--gray)}
+.dd .v{font:400 24px/1 var(--mono);font-size:clamp(18px,6cqw,24px);letter-spacing:.01em;color:var(--rose);margin:2px 0 1px}
+.dd .k2{font:500 7px/1.55 var(--mono);letter-spacing:.06em;color:var(--gray2);white-space:nowrap}
+
+.seat{margin-top:13px;font:600 12.5px/1.3 var(--sans);letter-spacing:-.01em;color:var(--ink2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mid{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.tear{height:1px;background:repeating-linear-gradient(90deg,var(--line2) 0 4px,transparent 4px 8px)}
+
+.when{padding-right:68px}
+.when .venue{display:block;font:500 11.5px/1.2 var(--sans);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.when .gate{display:block;font:500 7px/1 var(--mono);letter-spacing:.13em;color:var(--gray);white-space:nowrap;margin-top:4px}
+
+.foot-wrap{margin-top:auto;display:flex;flex-direction:column;gap:4px}
+.foot{display:flex;align-items:flex-end;gap:9px;padding-right:72px}
+.bc{flex:1 1 auto;min-width:0;max-width:230px}
+.bc svg{display:block;width:100%;height:30px}
+.serial{font:500 6.6px/1 var(--mono);letter-spacing:.12em;color:var(--gray);white-space:nowrap;padding-bottom:1px}
+
+/* 스탬프 */
+.stamp{position:absolute;right:12px;bottom:10px;width:64px;height:64px;border-radius:50%;
+  border:1.6px solid var(--rose);color:var(--rose);opacity:.78;
+  display:grid;place-items:center;transform:rotate(-13deg);text-align:center}
+.stamp::before{content:"";position:absolute;inset:3.5px;border-radius:50%;border:1px solid rgba(178,110,132,.5)}
+.stamp .st{font:500 7.6px/1.12 var(--sans);letter-spacing:.10em}
+.stamp .ln{display:block;width:74%;height:1px;background:rgba(178,110,132,.55);margin:2px auto}
+.stamp small{font:600 5.4px/1 var(--mono);letter-spacing:.16em;opacity:.9}
+
+</style>
+</head>
+<body>
+<main class="board" id="board"></main>
+
+<template id="tpl">
+  <article class="stub" style="--spine:48px">
+    <span class="notch t"></span><span class="notch b"></span>
+    <div class="spine">
+      <span class="spine-word">STAGE LOG</span>
+      <span class="spine-foot"><b>ADMIT</b><span class="no"></span><span class="yr"></span></span>
+    </div>
+    <div class="body">
+      <div class="head">
+        <div class="cap"><span class="c1">PERFORMANCE LOG</span><span class="monyr"></span></div>
+        <div class="cap-rule"></div>
+      </div>
+      <div class="hero">
+        <div class="date"><b class="mm"></b><i>.</i><b class="r dd2"></b><span class="wd"></span></div>
+        <div class="dd"><span class="k"></span><b class="v"></b><span class="k2"></span></div>
+      </div>
+      <div class="seat"></div>
+      <div class="mid">
+        <div class="tear"></div>
+        <div class="when"><span class="venue"></span><span class="gate"></span></div>
+      </div>
+      <div class="foot-wrap">
+        <div class="foot">
+          <div class="bc"></div>
+          <span class="serial"></span>
+        </div>
+      </div>
+      <div class="stamp" aria-hidden="true"><div class="st">STAGE<br>LOG<span class="ln"></span><small>ADMIT</small></div></div>
+    </div>
+  </article>
+</template>
+
+<script>
+/* ── 가짜 데이터 (설계서 8번 1단계: /w/demo) ──────────────
+   오늘을 기준으로 앞뒤 날짜를 잡아 D-day 가 실제로 계산되게 함. */
+const WEEKS = ["SUN","MON","TUE","WED","THU","FRI","SAT"];
+const MONS  = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+
+const SHOWS = [
+  { off:  12, seat:"2층 3열 12번 · 지정석", venue:"올림픽홀 · 올림픽공원", gate:"GATE 3 · DOOR 18:30 · SEC A", city:"SEOUL · KSPO", time:"19:30 KST", serial:"2704 1200 34", no:"NO. 000127" },
+  { off:  -6, seat:"1층 A열 07번 · 스탠딩", venue:"고척스카이돔 · 1루", gate:"GATE 9 · DOOR 17:30 · SEC B", city:"SEOUL · GOCHEOK", time:"18:30 KST", serial:"1908 4410 07", no:"NO. 000184" },
+  { off: -19, seat:"R석 21번 · 2층 지정",  venue:"KSPO DOME · 올림픽공원", gate:"GATE 1 · DOOR 16:00 · SEC A", city:"SEOUL · OLYMPIC", time:"17:00 KST", serial:"0512 7730 21", no:"NO. 000093" }
+];
+
+/* 문자열 → 결정적 난수 (바코드 막대 폭이 카드마다 다르게) */
+function seeded(str){
+  let h = 2166136261;
+  for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return function(){ h += 0x6D2B79F5; let t = h; t = Math.imul(t ^ t>>>15, t|1); t ^= t + Math.imul(t ^ t>>>7, t|61); return ((t ^ t>>>14) >>> 0) / 4294967296; };
+}
+
+function barcodeSVG(serial){
+  const rnd = seeded(serial);
+  let x = 0, d = "";
+  const push = (w) => { d += `M${x} 0h${w}v30h-${w}z`; x += w + 1 + Math.floor(rnd()*1.4); };
+  while (x < 196){
+    const w = 1 + Math.floor(rnd()*2.6);      // 1~3px 막대
+    push(w);
+    if (rnd() > .72) x += 1;                  // 가끔 넓은 간격
+  }
+  return `<svg viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="#46393F" opacity=".85"/></svg>`;
+}
+
+const pad = n => String(n).padStart(2,"0");
+
+function render(){
+  const board = document.getElementById("board");
+  const tpl   = document.getElementById("tpl");
+  const now   = new Date(); now.setHours(0,0,0,0);
+
+  SHOWS.forEach(s => {
+    const d = new Date(now); d.setDate(d.getDate() + s.off);
+    const dd = Math.round((d - now) / 86400000);           // 정수 D-day
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    const q = sel => node.querySelector(sel);
+
+    q(".mm").textContent  = pad(d.getMonth()+1);
+    q(".dd2").textContent = pad(d.getDate());
+    q(".wd").textContent  = WEEKS[d.getDay()];
+    q(".monyr").textContent = `${d.getFullYear()} · ${MONS[d.getMonth()]}`;
+    q(".spine-foot .yr").textContent = d.getFullYear();
+
+    const k  = q(".dd .k"), v = q(".dd .v"), k2 = q(".dd .k2");
+    if (dd > 0){ k.textContent = "TO SHOW"; v.textContent = `D-${dd}`; }
+    else if (dd === 0){ k.textContent = "TODAY"; v.textContent = "D-DAY"; }
+    else { k.textContent = "SINCE"; v.textContent = `D+${-dd}`; }
+
+    k2.innerHTML = `${s.city}<br>${s.time}`;
+    q(".seat").textContent  = s.seat;
+    q(".venue").textContent = s.venue;
+    q(".gate").textContent  = s.gate;
+    q(".serial").textContent = s.serial;
+    q(".spine-foot .no").textContent = s.no;
+    q(".bc").innerHTML = barcodeSVG(s.serial);
+    q(".c1").textContent = dd > 0 ? "PERFORMANCE LOG" : "ATTENDED LOG";
+    node.dataset.dday = dd;
+    board.appendChild(node);
+  });
+}
+render();
+</script>
+</body>
+</html>
