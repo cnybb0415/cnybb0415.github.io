@@ -1528,3 +1528,9 @@ html .map-wrap.is-3d.map-wrap { background: linear-gradient(180deg, #241a4d 0%, 
   background: linear-gradient(178deg, #ffffff 0%, #efe8ff 34%, #c3b0ea 52%, #fbf8ff 100%);
   text-shadow: 0 1px 0 #ffffff; box-shadow: 0 0 0 1px rgba(180,150,230,.5), 0 3px 9px rgba(50,20,90,.4), 0 0 12px rgba(255,140,210,.45); }
 .o3-room:hover, .o3-tag:hover { filter: brightness(1.06); }
+
+/* ── 폰 가로 넘침 방지 (12/3): 띄어쓰기 없는 긴 글자(브랜치·파일명·링크)가 카드를 밀어 폰이 화면을 축소하던 것 ── */
+.app { overflow-x: clip; }
+.staff-list, .task-list, .mini-list, .report-list, .memo-list, .inbox-list, .map-chips, .staff-cols, .staff-recent, .staff-duties, .chat { grid-template-columns: minmax(0, 1fr); }
+.staff, .staff-recent li > span:last-child, .staff-summary, .staff-int, .staff-duties li,
+.task, .report-head, .report-body, .memo, .inbox-item, .schedule-list li, .mini-list > * { min-width: 0; overflow-wrap: anywhere; }
