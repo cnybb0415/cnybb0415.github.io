@@ -184,5 +184,20 @@ body.locked .app { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } .lock.is-wrong .lock-card { animation: none; } }
 .todo-t, .todo-s { display: block; }
-.view-chat .view-title.center { position: sticky; top: 0; z-index: 5; background: var(--bg); margin: 0; padding: 18px 0 8px; }
-.view-chat .rooms { position: sticky; top: 50px; z-index: 5; background: var(--bg); }
+
+/* 톡방 목록 */
+.rl { padding: 0 18px; }
+.rl-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; width: 100%; padding: 14px 0; border: 0; border-bottom: 1px solid var(--pink-soft); background: none; text-align: left; }
+.rl-row:last-child { border-bottom: 0; }
+.rl-av { width: 48px; height: 48px; border-radius: 50%; border: 1.5px solid var(--line); background: #fff; display: grid; place-items: center; font-size: 21px; }
+.rl-main { min-width: 0; }
+.rl-name, .rl-prev { display: block; }
+.rl-name { font-size: 15.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-prev { font-size: 13px; color: var(--sub); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rl-side { display: grid; justify-items: end; gap: 6px; font-size: 12px; color: var(--sub); white-space: nowrap; }
+.rl-new { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--chip); color: #4E5F7A; font-size: 12px; font-weight: 600; display: grid; place-items: center; }
+.room-head { position: sticky; top: 0; z-index: 5; background: var(--bg); display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; border-bottom: 1px solid var(--pink-soft); }
+.room-head .view-title.center { margin: 0; padding: 16px 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.back { border: 0; background: none; font-size: 30px; color: #D9A3B3; height: 44px; line-height: 1; }
+.room-notion { font-size: 12.5px; color: var(--sub); text-decoration: none; text-align: right; }
+.app.is-chat.in-list .composer { display: none; }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src 'self' https://nayeong-office-relay.vercel.app; manifest-src 'self'; base-uri 'none'; form-action 'none'" />
 <meta name="robots" content="noindex, nofollow" />
+<meta name="referrer" content="no-referrer" />
 <meta name="theme-color" content="#FFF7F9" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
@@ -14,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="icon" href="icon-192.png" />
 <title>TALK</title>
-<link rel="stylesheet" href="hub.css?v=2" />
+<link rel="stylesheet" href="hub.css?v=3" />
 </head>
 <body class="locked">
 
@@ -59,9 +60,18 @@
 
     <!-- 채팅 -->
     <section class="view view-chat" id="view-chat" data-view="chat" hidden>
-      <h2 class="view-title center">채팅</h2>
-      <div class="rooms" id="rooms"></div>
-      <div class="msgs" id="msgs"></div>
+      <div id="roomList">
+        <h2 class="view-title">채팅</h2>
+        <div class="sec-h"><span>대화방 · 회의</span><b class="chip" id="cntMeet">0</b><i></i></div>
+        <div class="box rl" id="rlMeet"></div>
+        <div class="sec-h"><span>프로젝트 톡방</span><b class="chip" id="cntProj">0</b><i></i></div>
+        <p class="hint">프로젝트마다 어디까지 했는지 맨 위에 정리돼 있어요.</p>
+        <div class="box rl" id="rlProj"></div>
+      </div>
+      <div id="roomView" hidden>
+        <div class="room-head"><button type="button" class="back" id="backBtn" aria-label="톡방 목록">‹</button><h2 class="view-title center" id="roomTitle">채팅</h2><a class="room-notion" id="roomNotion" target="_blank" rel="noopener noreferrer">노션</a></div>
+        <div class="msgs" id="msgs"></div>
+      </div>
       <form class="composer" id="composer" autocomplete="off">
         <div class="composer-to" id="composerTo">대화방에 보내기</div>
         <div class="composer-row">
@@ -114,6 +124,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="hub.js?v=2"></script>
+<script src="hub.js?v=3"></script>
 </body>
 </html>

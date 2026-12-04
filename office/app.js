@@ -1310,7 +1310,7 @@
     var box = $('#inboxList');
     if (box && !quiet && !INBOX.items.length) box.innerHTML = '<p class="inbox-empty">불러오는 중…</p>';
     relayFetch('/api/queue').then(function (j) {
-      INBOX.items = j.items || [];
+      INBOX.items = (j.items || []).filter(function (i) { return !/^\s*\[톡방\]/.test(i.title || ''); });
       INBOX.at = j.at || new Date().toISOString();
       renderInbox();
     }).catch(function (e) {
