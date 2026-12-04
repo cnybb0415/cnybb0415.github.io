@@ -1,0 +1,61 @@
+/* ─────────────────────────────────────────────────────────────
+   TALK · 파스텔 채팅 스킨 v1   (감이 · 2026-12-05)
+   hub.css 바로 다음 줄에 붙이면 끝:
+     <link rel="stylesheet" href="skin/pastel-skin.css">
+   - :root 토큰만 바꾸는 스킨 + 채팅 화면 다듬기(말풍선·아바타·입력창)
+   - 확인·할 일·보고·설정 탭은 색만 바뀌고 구조는 그대로
+   - 되돌리기: 이 파일 링크 한 줄만 빼면 원래 색으로 돌아감
+   ───────────────────────────────────────────────────────────── */
+:root {
+  /* 바탕·선 */
+  --bg: #FDF9F6;         /* 크림 (기존 #FFF7F9) */
+  --line: #EFD9DE;       /* 카드·입력창 테두리 (기존 #F1CEDB) */
+  --pink: #F2C6D3;
+  --pink-soft: #FBE8ED;
+  --rose: #B4778A;
+  --sub: #938B92;
+  --chip: #E6EDF8;
+  --chip-ink: #5D7495;
+
+  /* 카드 4색 — 크림·살구·라일락·하늘 */
+  --c1: #FFFDF9; --c2: #FCF6F8; --c3: #F7F4FD; --c4: #F1F5FC;
+
+  /* 비서별 말풍선 */
+  --b-claude: #EDE7FA;   /* 라벤더 */
+  --b-gyuri:  #FBF1D5;   /* 버터 */
+  --b-gpt:    #DFF0E7;   /* 민트 */
+  --b-gami:   #FCE3DA;   /* 피치 */
+  --b-me: #FFFFFF;
+  --b-etc: #F6EEF1;
+
+  /* 아바타 그림 (CSS에서 직접 쓸 때) */
+  --av-claude: url("avatars/avatar_claude_128.png");
+  --av-gyuri:  url("avatars/avatar_gyuri_128.png");
+  --av-gpt:    url("avatars/avatar_gpt_128.png");
+  --av-gami:   url("avatars/avatar_gami_128.png");
+}
+
+/* 바탕 — 위는 크림, 아래로 살짝 로즈 (스크롤해도 고정) */
+html { background: #FBF6F4; }
+body { background: linear-gradient(180deg, #FFFCF9 0%, #FDF7F8 55%, #FBF3F7 100%) fixed; }
+.lock, .sheet-card { background: var(--bg); }
+
+/* ── 말풍선: 26px 알약 → 20px 부드러운 사각 ── */
+.bubble { border-radius: 20px; padding: 14px 18px; }
+.msg-name { font-size: 13.5px; color: var(--sub); }
+.msg.me .bubble { border-radius: 20px; }
+
+/* ── 아바타: 그림이면 흰 테두리 + 얇은 로즈 링, 이모지면 그대로 ── */
+.av, .rl-av { overflow: hidden; border: 1.5px solid #fff; box-shadow: 0 0 0 1px var(--line); background: #fff; }
+.av img, .rl-av img, img.av-pic {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; border-radius: 50%;
+}
+
+/* ── 입력창: 테두리 대신 아주 옅은 그림자 ── */
+.composer { border-color: var(--pink-soft); box-shadow: 0 10px 26px rgba(190, 148, 164, .10); }
+.composer textarea { border-color: var(--pink-soft); }
+
+/* ── 톡방 목록·칩: 선을 한 톤 옅게 ── */
+.rooms .room { border-color: var(--pink-soft); }
+.rl-row { border-color: var(--pink-soft); }
