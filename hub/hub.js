@@ -8,14 +8,14 @@
   var SESSION_KEY = 'ny-office:session', FAIL_KEY = 'ny-office:pinfail';
   var DB_NAME = 'ny-office-vault', DB_STORE = 'keys';
   var SEALED_URL = '../office/data/status.enc.json';
-  var K = { tab: 'ny-hub:tab', room: 'ny-hub:room', seenChat: 'ny-hub:seen:', seenReport: 'ny-hub:seenReport', hidden: 'ny-hub:hidden' };
+  var K = { tab: 'ny-hub:tab', room: 'ny-hub:room', seenChat: 'ny-hub:seen:', seenReport: 'ny-hub:seenReport', hidden: 'ny-hub:hidden', hiddenRooms: 'ny-hub:hiddenRooms' };
   var AIS = [['클로드', 'claude'], ['귤이', 'gyuri'], ['감이', 'gami'], ['지피티', 'gpt']];
   var TABS = ['home', 'chat', 'todo', 'report', 'set'];
   var BUBBLE = { claude: 1, gyuri: 1, gami: 1, gpt: 1 };
   var EXTRA = { gami: { name: '감이', emoji: '🟠' }, bot: { name: '연동', emoji: '🤖' }, nayeong: { name: '나영', emoji: '👑', me: true } };
 
   var DATA = null, OPENED = null, SEALED = null;
-  var S = { tab: 'home', room: '', info: {}, infoAt: {}, infoOpen: false, sel: '', queue: [], tasks: [], reports: [], rooms: [], msgs: {}, open: {}, peek: {}, rbody: {}, checked: {}, at: '' };
+  var S = { tab: 'home', room: '', edit: '', picked: {}, info: {}, infoAt: {}, infoOpen: false, sel: '', queue: [], tasks: [], reports: [], rooms: [], msgs: {}, open: {}, peek: {}, rbody: {}, checked: {}, at: '' };
 
   /* ── 도우미 ── */
   function $(s, r) { return (r || document).querySelector(s); }
@@ -284,6 +284,50 @@
   function isHidden(k) { return hiddenList().indexOf(k) >= 0; }
   function hideMsg(k) { var l = hiddenList(); if (l.indexOf(k) < 0) l.push(k); set(K.hidden, JSON.stringify(l.slice(-800))); $('#hiddenCnt').textContent = l.length + '개'; }
 
+  function hiddenRooms() { try { return JSON.parse(get(K.hiddenRooms, '[]')) || []; } catch (e) { return []; } }
+  function visibleRooms() { var h = hiddenRooms(); return S.rooms.filter(function (r) { return h.indexOf(r.id) < 0; }); }
+
+  /* ── ⋮ 메뉴 / 여러 개 고르기 ── */
+  function menu(title, opts) {
+    $('#sheetTitle').textContent = title;
+    $('#sheetOpts').innerHTML = opts.map(function (o) { return '<button type="button" class="opt" data-menu="' + esc(o[0]) + '">' + esc(o[1]) + '</button>'; }).join('');
+    $('#sheet').hidden = false;
+    history.pushState({ tab: 'chat', room: S.room, sheet: 1 }, '', '#chat');
+  }
+  function startEdit(kind) {
+    S.edit = kind; S.picked = {};
+    document.body.classList.add('edit-on');
+    $('#app').classList.toggle('editing', kind === 'rooms');
+    $('#app').classList.toggle('editing-msgs', kind === 'msgs');
+    $('#editbar').hidden = false; editCount();
+    history.pushState({ tab: 'chat', room: S.room, edit: kind }, '', '#chat');
+    if (kind === 'rooms') renderRooms(); else renderMsgs(false);
+  }
+  function endEdit() {
+    S.edit = ''; S.picked = {};
+    document.body.classList.remove('edit-on');
+    $('#app').classList.remove('editing', 'editing-msgs');
+    $('#editbar').hidden = true;
+    renderRooms(); if (S.room) renderMsgs(false);
+  }
+  function editCount() { var n = Object.keys(S.picked).filter(function (k) { return S.picked[k]; }).length; $('#editGo').textContent = n + '개 ' + (S.edit === 'rooms' ? '톡방 숨기기' : '톡 숨기기'); $('#editGo').disabled = !n; }
+  function applyEdit() {
+    var keys = Object.keys(S.picked).filter(function (k) { return S.picked[k]; });
+    if (S.edit === 'rooms') { var h = hiddenRooms(); keys.forEach(function (k) { if (h.indexOf(k) < 0) h.push(k); }); set(K.hiddenRooms, JSON.stringify(h)); toast('톡방 ' + keys.length + '개를 목록에서 숨겼어요'); }
+    else { keys.forEach(hideMsg); toast('톡 ' + keys.length + '개를 이 앱에서만 숨겼어요'); }
+    history.back();
+  }
+function runMenu(a2) {
+        if (a2 === 'pickRooms') startEdit('rooms');
+        else if (a2 === 'pickMsgs') startEdit('msgs');
+        else if (a2 === 'unhideRooms') { set(K.hiddenRooms, '[]'); renderRooms(); toast('숨긴 톡방을 다시 보여줘요'); }
+        else if (a2 === 'unhideMsgs') { set(K.hidden, '[]'); $('#hiddenCnt').textContent = '0개'; renderRooms(); if (S.room) renderMsgs(false); toast('숨긴 톡을 다시 보여줘요'); }
+        else if (a2 === 'hideRoom') { var h3 = hiddenRooms(); h3.push(S.room); set(K.hiddenRooms, JSON.stringify(h3)); toast('목록에서 숨겼어요 (⋮ → 숨긴 톡방 다시 보기)'); history.back(); }
+        else if (a2 === 'notion') window.open('https://www.notion.so/' + String(S.room).replace(/-/g, ''), '_blank', 'noopener');
+        else if (a2 === 'invite') openSheet();
+}
+  function selBox(k) { return S.edit ? '<span class="sel-box' + (S.picked[k] ? ' on' : '') + '" data-pick="' + esc(k) + '" aria-hidden="true"></span>' : ''; }
+
   /* ── 프로젝트 정보: 톡방 본문 '## 작업 위치 / 할 일 / 참여 / 지금 여기까지' ── */
   function parseInfo(blocks) {
     var info = { now: [], where: [], todo: [], members: [] }, sec = '';
@@ -358,24 +402,24 @@
     var prev = last ? (person(last.from).name + ': ' + String(last.text || '').replace(/^\s*\[[^\]]{1,12}\]\s*/, '').replace(/\s+/g, ' ')) : (S.msgs[r.id] ? '아직 대화가 없어요' : '…');
     var n = unread(r.id);
     var pr = PROJ.test(r.title) && S.info[r.id] ? progress(S.info[r.id]) : null;
-    return '<button type="button" class="rl-row" data-room="' + esc(r.id) + '"><span class="rl-av" aria-hidden="true">' + esc(roomIcon(r)) + '</span>' +
+    return '<button type="button" class="rl-row" ' + (S.edit === 'rooms' ? 'data-pick="' + esc(r.id) + '"' : 'data-room="' + esc(r.id) + '"') + '>' + (S.edit === 'rooms' ? selBox(r.id) : '') + '<span class="rl-av" aria-hidden="true">' + esc(roomIcon(r)) + '</span>' +
       '<span class="rl-main"><span class="rl-name">' + esc(cleanTitle(r.title)) + (pr && pr.n ? ' <small class="pi-pct">' + pr.pct + '%</small>' : '') + '</span><span class="rl-prev">' + esc(prev.slice(0, 80)) + '</span>' +
       (pr && pr.n ? '<span class="rl-prog"><i class="w' + (Math.round(pr.pct / 5) * 5) + '"></i></span>' : '') + '</span>' +
       '<span class="rl-side"><span>' + esc(last ? ago(last.at) : '') + '</span>' + (n ? '<span class="rl-new">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</span></button>';
   }
   function byRecent(a, b) { var la = (S.msgs[a.id] || []).slice(-1)[0], lb = (S.msgs[b.id] || []).slice(-1)[0]; return ((lb && lb.at) || '').localeCompare((la && la.at) || ''); }
   function renderRooms() {
-    var meet = S.rooms.filter(function (r) { return !PROJ.test(r.title); }).sort(byRecent);
-    var proj = S.rooms.filter(function (r) { return PROJ.test(r.title); }).sort(byRecent);
+    var vis = visibleRooms();
+    var meet = vis.filter(function (r) { return !PROJ.test(r.title); }).sort(byRecent);
+    var proj = vis.filter(function (r) { return PROJ.test(r.title); }).sort(byRecent);
     $('#cntMeet').textContent = meet.length; $('#cntProj').textContent = proj.length;
     $('#rlMeet').innerHTML = meet.length ? meet.map(rowHtml).join('') : '<p class="empty">진행 중인 회의가 없어요.</p>';
     $('#rlProj').innerHTML = proj.length ? proj.map(rowHtml).join('') : '<p class="empty">프로젝트 톡방이 없어요.</p>';
-    var total = S.rooms.reduce(function (n, r) { return n + unread(r.id); }, 0);
+    var total = vis.reduce(function (n, r) { return n + unread(r.id); }, 0);
     badge('bChat', total);
     if (S.room) {
       $('#composerTo').textContent = roomTitle(S.room) + '에 답장';
       $('#roomTitle').textContent = roomTitle(S.room);
-      $('#roomNotion').href = 'https://www.notion.so/' + String(S.room).replace(/-/g, '');
     }
   }
   function showRoom(id, fromPop) {
@@ -402,8 +446,9 @@
       var key = 'm' + (m.at || i);
       var long = text.length > 360;
       var bub = '<div class="bubble k-' + (p.me ? 'me' : (BUBBLE[m.from] ? m.from : 'etc')) + (long && !S.open[key] ? ' clip' : '') + '" data-sel="' + esc(mk) + '">' + rich(text) + '</div>';
-      if (p.me) return '<div class="msg me"><div class="to">→ ' + esc(roomTitle(room)) + '</div><div class="msg-row">' + bub + '<span class="msg-time">' + esc(hm(m.at)) + '</span></div>' + hideBtn + '</div>';
-      return '<div class="msg"><div class="av" aria-hidden="true">' + esc(p.emoji) + '</div><div><div class="msg-name">' + esc(p.name) + '</div>' +
+      if (S.edit === 'msgs') hideBtn = '';
+      if (p.me) return '<div class="msg me"' + (S.edit === 'msgs' ? ' data-pick="' + esc(mk) + '"' : '') + '>' + selBox(mk) + '<div class="to">→ ' + esc(roomTitle(room)) + '</div><div class="msg-row">' + bub + '<span class="msg-time">' + esc(hm(m.at)) + '</span></div>' + hideBtn + '</div>';
+      return '<div class="msg"' + (S.edit === 'msgs' ? ' data-pick="' + esc(mk) + '"' : '') + '>' + selBox(mk) + '<div class="av" aria-hidden="true">' + esc(p.emoji) + '</div><div><div class="msg-name">' + esc(p.name) + '</div>' +
         '<div class="msg-row"><div>' + bub + (long ? '<button class="bubble-more" type="button" data-more="' + esc(key) + '">' + (S.open[key] ? '접기' : '더보기') + '</button>' : '') + hideBtn + '</div><span class="msg-time">' + esc(hm(m.at)) + '</span></div></div></div>';
     }).join('');
     if (toBottom) window.scrollTo(0, document.body.scrollHeight);
@@ -498,6 +543,17 @@
       var a = e.target.closest('[data-act]'); if (a) { var c = a.closest('[data-id]'); a.disabled = true; Promise.resolve(act(c.getAttribute('data-id'), a.getAttribute('data-act'))).then(function () { a.disabled = false; }); return; }
       var m = e.target.closest('[data-more]'); if (m) { var k = m.getAttribute('data-more'); S.open[k] = !S.open[k]; renderMsgs(false); return; }
       var rm = e.target.closest('[data-room]'); if (rm) { showRoom(rm.getAttribute('data-room')); return; }
+      if (S.edit) {
+        var pk = e.target.closest('[data-pick]'); if (pk) { var kk = pk.getAttribute('data-pick'); S.picked[kk] = !S.picked[kk]; editCount(); if (S.edit === 'rooms') renderRooms(); else renderMsgs(false); return; }
+        if (e.target.closest('#editCancel')) { history.back(); return; }
+        if (e.target.closest('#editGo')) { applyEdit(); return; }
+        if (!e.target.closest('#tabbar')) return;
+      }
+      if (e.target.closest('#listMenu')) { var hn = hiddenRooms().length; menu('채팅', [['pickRooms', '톡방 숨기기 (여러 개 고르기)']].concat(hn ? [['unhideRooms', '숨긴 톡방 다시 보기 (' + hn + '개)']] : []).concat([['unhideMsgs', '숨긴 톡 다시 보기 (' + hiddenList().length + '개)']])); return; }
+      if (e.target.closest('#roomMenu')) { menu(roomTitle(S.room), [['pickMsgs', '톡 숨기기 (여러 개 고르기)'], ['hideRoom', '이 톡방 목록에서 숨기기'], ['notion', '노션에서 열기'], ['invite', 'AI 초대']]); return; }
+      var mu = e.target.closest('[data-menu]'); if (mu) {
+        S.pending = mu.getAttribute('data-menu'); history.back(); return;
+      }
       if (e.target.closest('#backBtn')) { history.back(); return; }
       if (e.target.closest('#infoToggle')) { S.infoOpen = !S.infoOpen; renderInfo(); return; }
       if (e.target.closest('#addMember')) { openSheet(); return; }
@@ -538,7 +594,8 @@
     window.addEventListener('popstate', function (e) {
       var st = e.state || { tab: 'home', room: '' };
       if (document.body.classList.contains('locked')) return;
-      if (!$('#sheet').hidden && !st.sheet) { $('#sheet').hidden = true; return; }
+      if (!$('#sheet').hidden && !st.sheet) { $('#sheet').hidden = true; if (S.pending) { var pm = S.pending; S.pending = ''; runMenu(pm); } return; }
+      if (S.edit && !st.edit) { endEdit(); return; }
       if (st.tab === 'chat') { if (S.tab !== 'chat') setTab('chat', true); else showRoom(st.room || '', true); }
       else setTab(st.tab || 'home', true);
     });

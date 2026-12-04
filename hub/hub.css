@@ -250,3 +250,22 @@ body.locked .app { display: none; }
 .pi-bar > i.w90, .rl-prog > i.w90 { width: 90%; }
 .pi-bar > i.w95, .rl-prog > i.w95 { width: 95%; }
 .pi-bar > i.w100, .rl-prog > i.w100 { width: 100%; }
+
+/* ⋮ 메뉴 · 여러 개 숨기기 */
+.list-head { display: flex; justify-content: space-between; align-items: center; }
+.kebab { border: 0; background: none; font-size: 24px; line-height: 1; color: #C99AAA; width: 44px; height: 44px; }
+.room-head .kebab { justify-self: end; }
+.sel-box { width: 22px; height: 22px; border: 1.5px solid var(--pink); background: #fff; flex: none; display: grid; place-items: center; }
+.sel-box.on { background: var(--pink-soft); }
+.sel-box.on::after { content: ""; width: 10px; height: 6px; border: 1.5px solid #C98A9C; border-top: 0; border-right: 0; transform: rotate(-45deg) translate(1px, -1px); }
+.editing .rl-row { grid-template-columns: 22px 48px 1fr auto; }
+.msg .sel-box { margin-top: 14px; }
+.editing-msgs .msg { grid-template-columns: 22px 52px 1fr; }
+.editing-msgs .msg.me { grid-template-columns: 22px 1fr; justify-items: stretch; }
+.editing-msgs .msg.me > :not(.sel-box) { justify-self: end; grid-column: 2; }
+.editing-msgs .msg.me > .sel-box { grid-column: 1; grid-row: 1 / span 3; }
+.editbar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--safe-b)); width: calc(100% - 32px); max-width: 528px; height: 66px; display: grid; grid-template-columns: 1fr 2fr; gap: 10px; z-index: 40; }
+.editbar button { border: 1px solid var(--line); background: #fff; font-size: 15px; border-radius: 0; }
+.editbar .editgo { background: var(--pink-soft); color: #A86E80; }
+.editbar .editgo:disabled { opacity: .5; }
+.edit-on .tabbar, .edit-on .composer { display: none !important; }
