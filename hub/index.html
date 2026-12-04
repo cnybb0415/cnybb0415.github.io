@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="icon" href="icon-192.png" />
 <title>TALK</title>
-<link rel="stylesheet" href="hub.css?v=3" />
+<link rel="stylesheet" href="hub.css?v=4" />
 </head>
 <body class="locked">
 
@@ -70,10 +70,12 @@
       </div>
       <div id="roomView" hidden>
         <div class="room-head"><button type="button" class="back" id="backBtn" aria-label="톡방 목록">‹</button><h2 class="view-title center" id="roomTitle">채팅</h2><a class="room-notion" id="roomNotion" target="_blank" rel="noopener noreferrer">노션</a></div>
+        <div class="pinfo" id="pinfo"></div>
         <div class="msgs" id="msgs"></div>
       </div>
       <form class="composer" id="composer" autocomplete="off">
         <div class="composer-to" id="composerTo">대화방에 보내기</div>
+        <div class="mention-row" id="mentionRow"></div>
         <div class="composer-row">
           <textarea id="chatInput" rows="1" placeholder="답장 쓰기" aria-label="답장 쓰기"></textarea>
           <button type="submit" class="send" id="sendBtn" aria-label="보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button>
@@ -103,6 +105,7 @@
         <button type="button" class="set-row" id="refreshBtn"><span>지금 새로고침</span><em id="lastAt"></em></button>
         <a class="set-row" href="../office/"><span>비서실 대시보드 (PC용)</span><em>↗</em></a>
         <a class="set-row" href="https://drive.google.com/drive/my-drive" target="_blank" rel="noopener noreferrer"><span>구글 드라이브</span><em>↗</em></a>
+        <button type="button" class="set-row" id="unhideBtn"><span>숨긴 톡 다시 보기</span><em id="hiddenCnt">0개</em></button>
         <button type="button" class="set-row" id="lockBtn"><span>잠그기</span><em>PIN</em></button>
         <button type="button" class="set-row danger" id="forgetBtn"><span>이 기기에서 열쇠 지우기</span><em></em></button>
       </div>
@@ -123,7 +126,14 @@
   </nav>
 </div>
 
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <p class="sheet-title" id="sheetTitle">톡방에 초대할 AI</p>
+    <div id="sheetOpts"></div>
+    <button type="button" class="opt sub" id="sheetClose">닫기</button>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="hub.js?v=3"></script>
+<script src="hub.js?v=4"></script>
 </body>
 </html>
