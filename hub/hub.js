@@ -448,7 +448,7 @@ function runMenu(a2) {
       var bub = '<div class="bubble k-' + (p.me ? 'me' : (BUBBLE[m.from] ? m.from : 'etc')) + (long && !S.open[key] ? ' clip' : '') + '" data-sel="' + esc(mk) + '">' + rich(text) + '</div>';
       if (S.edit === 'msgs') hideBtn = '';
       if (p.me) return '<div class="msg me"' + (S.edit === 'msgs' ? ' data-pick="' + esc(mk) + '"' : '') + '>' + selBox(mk) + '<div class="to">→ ' + esc(roomTitle(room)) + '</div><div class="msg-row">' + bub + '<span class="msg-time">' + esc(hm(m.at)) + '</span></div>' + hideBtn + '</div>';
-      return '<div class="msg"' + (S.edit === 'msgs' ? ' data-pick="' + esc(mk) + '"' : '') + '>' + selBox(mk) + '<div class="av" aria-hidden="true">' + esc(p.emoji) + '</div><div><div class="msg-name">' + esc(p.name) + '</div>' +
+      return '<div class="msg"' + (S.edit === 'msgs' ? ' data-pick="' + esc(mk) + '"' : '') + '>' + selBox(mk) + '<div class="av" aria-hidden="true">' + ((window.TALK_AV && TALK_AV(m.from)) || esc(p.emoji)) + '</div><div><div class="msg-name">' + esc(p.name) + '</div>' +
         '<div class="msg-row"><div>' + bub + (long ? '<button class="bubble-more" type="button" data-more="' + esc(key) + '">' + (S.open[key] ? '접기' : '더보기') + '</button>' : '') + hideBtn + '</div><span class="msg-time">' + esc(hm(m.at)) + '</span></div></div></div>';
     }).join('');
     if (toBottom) window.scrollTo(0, document.body.scrollHeight);
