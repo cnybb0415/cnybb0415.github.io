@@ -10,7 +10,7 @@
   var SEALED_URL = '../office/data/status.enc.json';
   var K = { tab: 'ny-hub:tab', room: 'ny-hub:room', seenChat: 'ny-hub:seen:', seenReport: 'ny-hub:seenReport', hidden: 'ny-hub:hidden', hiddenRooms: 'ny-hub:hiddenRooms' };
   var AIS = [['클로드', 'claude'], ['귤이', 'gyuri'], ['감이', 'gami'], ['지피티', 'gpt']];
-  var TABS = ['home', 'chat', 'todo', 'report', 'set'];
+  var TABS = ['home', 'chat', 'click', 'todo', 'report', 'set'];
   var BUBBLE = { claude: 1, gyuri: 1, gami: 1, gpt: 1 };
   var EXTRA = { gami: { name: '감이', emoji: '🟠' }, bot: { name: '연동', emoji: '🤖' }, nayeong: { name: '나영', emoji: '👑', me: true } };
 
@@ -505,9 +505,171 @@ function runMenu(a2) {
   }
   function grow() { var t = $('#chatInput'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
 
+  /* ── 딸깍: 응모·당첨·적립 (노션 '[딸깍] 응모·당첨·적립 데이터' 페이지를 읽음) ──
+     줄 형식: '## 일정' 아래 "날짜 | 종류(마감·발표·제출) | 분류 | 이름 | 상태 | 메모"
+     당첨·미당첨·완료·추가는 그 페이지 '## 대화'에 "[나영] [딸깍] 당첨: 이름" 한 줄로 남고, 귤이가 본문을 고쳐요. */
+  var CLICK_PAGE = '430f852d228f813db125ced7dc2622bd';
+  var CK = { sub: 'ny-hub:clickSub', memo: 'ny-hub:memo' };
+  var C = { loaded: false, err: false, num: [], items: [], earn: [], routine: [], sub: get(CK.sub, 'todo'), cat: '전체', month: '', day: '' };
+  function cells(t) { return String(t || '').split('|').map(function (x) { return x.trim(); }); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  function today() { return ymd(new Date()); }
+  function parseClick(blocks) {
+    var sec = '', num = [], items = [], earn = [], routine = [], log = [];
+    (blocks || []).forEach(function (b) {
+      var t = String(b.text || '').trim();
+      if (b.t === 'h') { sec = /숫자/.test(t) ? 'num' : /일정/.test(t) ? 'items' : /적립|후기/.test(t) ? 'earn' : /루틴/.test(t) ? 'routine' : /대화/.test(t) ? 'log' : ''; return; }
+      if (!t) return;
+      var c = cells(t);
+      if (sec === 'num' && c.length >= 2) num.push({ label: c[0], value: c[1], sub: c[2] || '' });
+      else if (sec === 'items' && /^\d{4}-\d{2}-\d{2}/.test(c[0])) items.push({ date: c[0].slice(0, 10), kind: c[1] || '', cat: c[2] || '기타', name: c[3] || '', state: c[4] || '', memo: c[5] || '' });
+      else if (sec === 'earn' && c.length >= 2) earn.push({ name: c[0], value: c[1], memo: c[2] || '' });
+      else if (sec === 'routine' && c.length >= 2) routine.push({ name: c[0], when: c[1], memo: c[2] || '', who: c[3] || '' });
+      else if (sec === 'log') log.push(t);
+    });
+    /* 앱에서 누른 결과를 귤이가 반영하기 전에도 바로 보이게 */
+    log.forEach(function (l) {
+      var m = l.match(/\[딸깍\]\s*(당첨|미당첨|완료):\s*(.+)$/);
+      if (m) { items.forEach(function (it) { if (it.name === m[2].trim()) it.state = m[1] === '완료' ? '제출' : m[1]; }); return; }
+      var a = l.match(/\[딸깍\]\s*추가:\s*(.+)$/);
+      if (a) { var c = cells(a[1]); if (/^\d{4}-\d{2}-\d{2}/.test(c[0]) && !items.some(function (it) { return it.name === c[3] && it.date === c[0]; })) items.push({ date: c[0], kind: c[1] || '마감', cat: c[2] || '기타', name: c[3] || '', state: c[4] || '할 일', memo: c[5] || '', pending: true }); }
+    });
+    items.sort(function (x, y) { return x.date < y.date ? -1 : x.date > y.date ? 1 : 0; });
+    C.num = num; C.items = items; C.earn = earn; C.routine = routine;
+  }
+  function loadClick() {
+    return api('/api/reports?any=1&id=' + CLICK_PAGE).then(function (j) { parseClick(j.blocks || []); C.loaded = true; C.err = false; renderClick(); })
+      .catch(function () { C.err = true; renderClick(); });
+  }
+  function stBadge(s) {
+    var cls = s === '당첨' ? 'win' : s === '미당첨' ? 'lose' : s === '할 일' ? 'todo' : s === '제출' ? 'sent' : 'wait';
+    return '<span class="ck-st ' + cls + '">' + esc(s || '대기') + '</span>';
+  }
+  function dday(d) { var n = Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : (-n) + '일 지남'; }
+  function ckCard(it, btns) {
+    return '<article class="ck-card" data-ck="' + esc(it.name) + '">' +
+      '<div class="ck-top"><span class="ck-cat">' + esc(it.cat) + ' · ' + esc(it.kind) + '</span>' + stBadge(it.state) + '</div>' +
+      '<p class="ck-name">' + esc(it.name) + (it.pending ? ' <span class="ck-pend">추가 요청</span>' : '') + '</p>' +
+      (it.memo ? '<p class="ck-memo">' + rich(it.memo) + '</p>' : '') +
+      '<div class="ck-foot"><span>' + esc(it.date.slice(5).replace('-', '/')) + ' ' + esc(it.kind) + ' · ' + dday(it.date) + '</span>' + (btns || '') + '</div></article>';
+  }
+  function cats() { var o = ['전체']; C.items.forEach(function (it) { if (o.indexOf(it.cat) < 0) o.push(it.cat); }); return o; }
+  function byCat(list) { return C.cat === '전체' ? list : list.filter(function (it) { return it.cat === C.cat; }); }
+  function renderClick() {
+    var box = $('#clickBody'); if (!box) return;
+    $('#clickAt').textContent = (new Date().getMonth() + 1) + '.' + ('0' + new Date().getDate()).slice(-2) + ' 기준';
+    if (!C.loaded) { box.innerHTML = '<p class="empty">' + (C.err ? '딸깍 데이터를 불러오지 못했어요.' : '불러오는 중…') + '</p>'; return; }
+    var t = today();
+    var todo = C.items.filter(function (it) { return it.state === '할 일'; });
+    var wait = C.items.filter(function (it) { return it.kind === '발표' && (it.state === '대기' || !it.state); });
+    var due = C.items.filter(function (it) { return it.kind === '마감' && it.date >= t && it.state !== '제출'; });
+    var stat = function (label, value, sub, cls) { return '<div class="ck-stat ' + (cls || '') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b><em>' + esc(sub || '') + '</em></div>'; };
+    var n0 = C.num[0] || { label: '누적 응모', value: '-', sub: '' }, n1 = C.num[1] || { label: '당첨', value: '-', sub: '' };
+    var wins = C.items.filter(function (it) { return it.state === '당첨'; }).length;
+    var html = '<div class="ck-stats">' + stat(n0.label, n0.value, n0.sub, 'g') + stat('발표 대기', wait.length + '건', '당첨·미당첨 체크', 'b') +
+      stat('직접 할 일', todo.length + '건', '서명·본인인증 등', 'r') + stat(n1.label, n1.value, n1.sub || (wins ? '앱 체크 ' + wins + '건' : ''), 'o') + '</div>';
+    var soon = C.items.filter(function (it) { return it.date >= t && it.date <= ymd(new Date(Date.now() + 7 * 864e5)) && it.state !== '미당첨'; });
+    html += '<div class="ck-banner"><b>📣 다가오는 일정 · 7일</b>' + (soon.length ? soon.slice(0, 5).map(function (it) { return '<p>' + esc(it.date.slice(5).replace('-', '/')) + ' ' + esc(it.kind) + ' · ' + esc(it.name) + '</p>'; }).join('') : '<p class="muted">7일 안에 잡힌 일정이 없어요.</p>') + '</div>';
+    var subs = [['todo', '발표·할 일'], ['cal', '달력'], ['all', '응모 내역'], ['earn', '적립·후기'], ['routine', '루틴']];
+    html += '<div class="ck-seg">' + subs.map(function (s) { return '<button type="button" data-cksub="' + s[0] + '" class="' + (C.sub === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    if (C.sub === 'todo' || C.sub === 'all') html += '<div class="ck-chips">' + cats().map(function (c) { return '<button type="button" data-ckcat="' + esc(c) + '" class="' + (C.cat === c ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>';
+    var wl = function (it) { return '<span class="ck-btns"><button type="button" data-ckmark="당첨">당첨</button><button type="button" data-ckmark="미당첨">미당첨</button></span>'; };
+    if (C.sub === 'todo') {
+      var td = byCat(todo), wt = byCat(wait);
+      html += '<div class="sec-h"><span>✋ 직접 할 일</span><b class="chip">' + td.length + '</b><i></i></div>' + (td.length ? td.map(function (it) { return ckCard(it, '<span class="ck-btns"><button type="button" data-ckmark="완료">했어요</button></span>'); }).join('') : '<p class="empty">직접 할 일이 없어요.</p>');
+      html += '<div class="sec-h"><span>📅 발표 대기</span><b class="chip">' + wt.length + '</b><i></i></div>' + (wt.length ? wt.map(function (it) { return ckCard(it, it.date <= t ? wl(it) : ''); }).join('') : '<p class="empty">기다리는 발표가 없어요.</p>');
+    } else if (C.sub === 'all') {
+      var all = byCat(C.items.slice().reverse());
+      html += all.length ? all.map(function (it) { return ckCard(it, it.kind === '발표' && it.state === '대기' ? wl(it) : ''); }).join('') : '<p class="empty">응모 내역이 없어요.</p>';
+    } else if (C.sub === 'cal') html += calHtml();
+    else if (C.sub === 'earn') html += C.earn.length ? '<div class="box">' + C.earn.map(function (e) { return '<div class="ck-row"><div><b>' + esc(e.name) + '</b><p>' + rich(e.memo) + '</p></div><span class="ck-val">' + esc(e.value) + '</span></div>'; }).join('') + '</div>' : '<p class="empty">적립·후기 기록이 없어요.</p>';
+    else if (C.sub === 'routine') html += C.routine.length ? '<div class="box">' + C.routine.map(function (r) { return '<div class="ck-row"><div><b>' + esc(r.name) + '</b><p>' + esc(r.memo) + '</p><p class="muted">주기 ' + esc(r.when) + (r.who ? ' · ' + esc(r.who) : '') + '</p></div><span class="ck-on">가동 중</span></div>'; }).join('') + '</div>' : '<p class="empty">루틴이 없어요.</p>';
+    box.innerHTML = html;
+  }
+  function calHtml() {
+    var now = new Date(), m = C.month || (now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2));
+    var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate(), t = today();
+    var map = {}; C.items.forEach(function (it) { if (it.date.slice(0, 7) === m) (map[it.date] = map[it.date] || []).push(it); });
+    var h = '<div class="cal-head"><button type="button" data-ckmon="-1" aria-label="이전 달">‹</button><b>' + y + '년 ' + (mo + 1) + '월</b><button type="button" data-ckmon="1" aria-label="다음 달">›</button></div>' +
+      '<div class="cal-leg"><span class="k-ann">발표</span><span class="k-due">마감·할 일</span><span class="k-sent">제출 완료</span></div><div class="cal">' +
+      ['일', '월', '화', '수', '목', '금', '토'].map(function (d, i) { return '<span class="cal-w' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + d + '</span>'; }).join('');
+    for (var i = 0; i < first.getDay(); i++) h += '<span></span>';
+    for (var d = 1; d <= days; d++) {
+      var key = m + '-' + ('0' + d).slice(-2), list = map[key] || [];
+      h += '<button type="button" class="cal-d' + (key === t ? ' today' : '') + (key === C.day ? ' pick' : '') + '" data-ckday="' + key + '"><i>' + d + '</i>' +
+        list.slice(0, 2).map(function (it) { var k = it.kind === '발표' ? 'k-ann' : it.state === '제출' ? 'k-sent' : 'k-due'; return '<u class="' + k + '">' + (it.state === '제출' ? '✓' : '') + esc(it.name.replace(/[「」]/g, '').slice(0, 4)) + '</u>'; }).join('') +
+        (list.length > 2 ? '<s>+' + (list.length - 2) + '</s>' : '') + '</button>';
+    }
+    h += '</div>';
+    var sel = C.day && map[C.day] ? map[C.day] : null;
+    if (C.day) h += '<div class="sec-h"><span>' + esc(C.day.slice(5).replace('-', '/')) + '</span><b class="chip">' + (sel ? sel.length : 0) + '</b><i></i></div>' + (sel ? sel.map(function (it) { return ckCard(it, ''); }).join('') : '<p class="empty">이날 일정이 없어요.</p>');
+    return h;
+  }
+  function clickMark(name, mark) {
+    var text = '[딸깍] ' + mark + ': ' + name;
+    C.items.forEach(function (it) { if (it.name === name) it.state = mark === '완료' ? '제출' : mark; });
+    renderClick();
+    return api('/api/chat', { room: CLICK_PAGE, text: text }).then(function () { toast(mark === '완료' ? '했어요로 남겼어요' : mark + '으로 남겼어요 · 귤이가 반영해요'); })
+      .catch(function () { toast('노션에 남기지 못했어요. 다시 눌러 주세요'); loadClick(); });
+  }
+
+  /* ── 입력 시트 (딸깍 추가 · 비서에게 요청) ── */
+  function formSheet(kind) {
+    var f = $('#fsheetForm'), fl = $('#fsheetFields');
+    if (kind === 'click') {
+      $('#fsheetTitle').textContent = '딸깍 일정 추가';
+      fl.innerHTML = '<label>날짜<input type="date" name="date" required value="' + today() + '"></label>' +
+        '<label>종류<select name="kind"><option>마감</option><option>발표</option><option>제출</option></select></label>' +
+        '<label>분류<input name="cat" placeholder="공모전 · 체험단 · 공공기관 설문" value="공모전"></label>' +
+        '<label>이름<input name="name" required placeholder="공모전·이벤트 이름"></label>' +
+        '<label>메모<input name="memo" placeholder="경품·접수번호·할 일"></label>';
+    } else {
+      $('#fsheetTitle').textContent = '비서에게 요청';
+      fl.innerHTML = '<label>무엇을 할지<input name="title" required placeholder="한 줄로 적어 주세요"></label>' +
+        '<label>누구에게<select name="assignee">' + AIS.map(function (a) { return '<option>' + a[0] + '</option>'; }).join('') + '</select></label>' +
+        '<label>우선순위<select name="priority"><option>보통</option><option>높음</option><option>긴급</option><option>낮음</option></select></label>' +
+        '<label>자세히<textarea name="body" rows="3" placeholder="참고 링크·조건 (선택)"></textarea></label>';
+    }
+    f.setAttribute('data-kind', kind);
+    $('#fsheet').hidden = false;
+    history.pushState({ tab: S.tab, room: '', fsheet: 1 }, '', '#' + S.tab);
+    var first = f.querySelector('input[name=name],input[name=title]'); if (first) setTimeout(function () { first.focus(); }, 50);
+  }
+  function submitForm(e) {
+    e.preventDefault();
+    var f = $('#fsheetForm'), kind = f.getAttribute('data-kind'), v = function (n) { var x = f.querySelector('[name=' + n + ']'); return x ? x.value.trim() : ''; };
+    var btn = $('#fsheetGo'); btn.disabled = true;
+    var job;
+    if (kind === 'click') {
+      if (!v('name')) { btn.disabled = false; toast('이름을 적어 주세요'); return; }
+      var st = v('kind') === '발표' ? '대기' : v('kind') === '제출' ? '제출' : '할 일';
+      var line = [v('date'), v('kind'), v('cat') || '기타', v('name'), st, v('memo')].join(' | ');
+      job = api('/api/chat', { room: CLICK_PAGE, text: '[딸깍] 추가: ' + line }).then(function () { toast('추가했어요 · 귤이가 일정에 넣어요'); return loadClick(); });
+    } else {
+      if (!v('title')) { btn.disabled = false; toast('무엇을 할지 한 줄로 적어 주세요'); return; }
+      job = api('/api/request', { title: v('title'), assignee: v('assignee'), priority: v('priority'), body: v('body') }).then(function (j) { if (j && j.item) S.queue.unshift(j.item); renderAll(); toast(v('assignee') + '에게 요청했어요'); });
+    }
+    job.then(function () { history.back(); }).catch(function () { toast('보내지 못했어요. 다시 눌러 주세요'); }).then(function () { btn.disabled = false; });
+  }
+
+  /* ── 비서현황 · 메모 (비서실 대시보드에 있던 것) ── */
+  function renderStaff() {
+    var el = $('#staffBox'); if (!el) return;
+    var who = {}; AIS.forEach(function (a) { who[a[0]] = { run: 0, wait: 0, need: 0, last: '' }; });
+    S.queue.forEach(function (i) { (i.assignees || []).forEach(function (n) { var w = who[n]; if (!w) return; if (i.status === '진행 중') w.run++; else if (i.status === '대기') w.wait++; else if (i.status === '확인 필요') w.need++; }); });
+    S.tasks.forEach(function (t) { var n = t.who || t.owner || (t.assignees || [])[0]; AIS.forEach(function (a) { if (a[1] === n) n = a[0]; }); var w = who[n]; if (w && !w.last && t.title) w.last = t.title; });
+    el.innerHTML = AIS.map(function (a) { var w = who[a[0]]; return '<div class="ck-row"><div><b>' + esc(a[0]) + '</b><p class="muted">' + (w.last ? '최근 · ' + esc(w.last) : '최근 기록 없음') + '</p></div><span class="ck-val small">진행 ' + w.run + ' · 대기 ' + w.wait + (w.need ? ' · 확인 ' + w.need : '') + '</span></div>'; }).join('');
+  }
+  function memos() { try { return JSON.parse(get(CK.memo, '[]')) || []; } catch (e) { return []; } }
+  function renderMemo() {
+    var el = $('#memoList'); if (!el) return;
+    var m = memos();
+    el.innerHTML = m.length ? m.map(function (x, i) { return '<div class="ck-row"><div><p class="memo-t">' + rich(x.t) + '</p><p class="muted">' + esc(ago(x.at)) + '</p></div><button type="button" class="more" data-memodel="' + i + '">지우기</button></div>'; }).join('') : '<p class="empty">메모가 없어요. 이 기기에만 저장돼요.</p>';
+  }
+
   /* ── 공통 ── */
   function badge(id, n) { var b = document.getElementById(id); if (!b) return; b.textContent = n > 9 ? '9+' : String(n || ''); b.hidden = !n; }
-  function renderAll() { renderHome(); renderTodo(); renderReports(); }
+  function renderAll() { renderHome(); renderTodo(); renderReports(); renderStaff(); }
   function setTab(t, fromPop) {
     if (TABS.indexOf(t) < 0) t = 'home';
     var changed = t !== S.tab;
@@ -517,6 +679,8 @@ function runMenu(a2) {
     $('#app').classList.toggle('is-chat', t === 'chat');
     if (t === 'chat') { showRoom(fromPop ? ((history.state && history.state.room) || '') : '', true); loadPreviews(false); }
     if (t === 'report') { var top = S.reports[0]; if (top) set(K.seenReport, top.created || ''); badge('bReport', 0); }
+    if (t === 'click') { renderClick(); loadClick(); }
+    if (t === 'set') renderMemo();
     if (t !== 'chat') window.scrollTo(0, 0);
     if (!fromPop && changed) history.pushState({ tab: t, room: t === 'chat' ? S.room : '' }, '', '#' + t);
   }
@@ -538,6 +702,16 @@ function runMenu(a2) {
   function bind() {
     $('#tabbar').addEventListener('click', function (e) { var b = e.target.closest('[data-tab]'); if (b) setTab(b.getAttribute('data-tab')); });
     document.addEventListener('click', function (e) {
+      var cs = e.target.closest('[data-cksub]'); if (cs) { C.sub = cs.getAttribute('data-cksub'); set(CK.sub, C.sub); renderClick(); return; }
+      var cc = e.target.closest('[data-ckcat]'); if (cc) { C.cat = cc.getAttribute('data-ckcat'); renderClick(); return; }
+      var cm = e.target.closest('[data-ckmark]'); if (cm) { var card0 = cm.closest('[data-ck]'); cm.disabled = true; clickMark(card0.getAttribute('data-ck'), cm.getAttribute('data-ckmark')); return; }
+      var cmo = e.target.closest('[data-ckmon]'); if (cmo) { var nw = new Date(); var base = C.month || (nw.getFullYear() + '-' + ('0' + (nw.getMonth() + 1)).slice(-2)); var dd = new Date(+base.slice(0, 4), +base.slice(5, 7) - 1 + (+cmo.getAttribute('data-ckmon')), 1); C.month = dd.getFullYear() + '-' + ('0' + (dd.getMonth() + 1)).slice(-2); C.day = ''; renderClick(); return; }
+      var cd = e.target.closest('[data-ckday]'); if (cd) { var k0 = cd.getAttribute('data-ckday'); C.day = C.day === k0 ? '' : k0; renderClick(); return; }
+      if (e.target.closest('#clickAdd')) { formSheet('click'); return; }
+      if (e.target.closest('#reqBtn')) { formSheet('req'); return; }
+      if (e.target.closest('#fsheetClose') || e.target.id === 'fsheet') { history.back(); return; }
+      var md = e.target.closest('[data-memodel]'); if (md) { var mm = memos(); mm.splice(+md.getAttribute('data-memodel'), 1); set(CK.memo, JSON.stringify(mm)); renderMemo(); return; }
+      if (e.target.closest('#memoSave')) { var mi = $('#memoInput'); if (mi.value.trim()) { var m2 = memos(); m2.unshift({ t: mi.value.trim(), at: new Date().toISOString() }); set(CK.memo, JSON.stringify(m2.slice(0, 200))); mi.value = ''; renderMemo(); toast('메모했어요 (이 기기)'); } return; }
       var p = e.target.closest('[data-peek]'); if (p) { togglePeek(p.getAttribute('data-peek')); return; }
       var r = e.target.closest('[data-report]'); if (r) { toggleReport(r.getAttribute('data-report')); return; }
       var a = e.target.closest('[data-act]'); if (a) { var c = a.closest('[data-id]'); a.disabled = true; Promise.resolve(act(c.getAttribute('data-id'), a.getAttribute('data-act'))).then(function () { a.disabled = false; }); return; }
@@ -571,13 +745,14 @@ function runMenu(a2) {
     });
     document.addEventListener('change', function (e) { var c = e.target.getAttribute && e.target.getAttribute('data-check'); if (c) { S.checked[c] = e.target.checked; renderTodo(); } });
     $('#composer').addEventListener('submit', send);
+    $('#fsheetForm').addEventListener('submit', submitForm);
     $('#chatInput').addEventListener('input', grow);
     $('#refreshBtn').addEventListener('click', function () { refresh(true); loadRooms().catch(function () {}); });
     $('#hiddenCnt').textContent = hiddenList().length + '개';
     $('#unhideBtn').addEventListener('click', function () { set(K.hidden, '[]'); $('#hiddenCnt').textContent = '0개'; renderMsgs(false); renderRooms(); toast('숨긴 톡을 다시 보여줘요'); });
     $('#lockBtn').addEventListener('click', function () { session(false); showLock('pin'); });
     $('#forgetBtn').addEventListener('click', function () { session(false); OPENED = null; DATA = null; dropKey().then(function () { showLock('pass', '이 기기에서 열쇠를 지웠어요'); }); });
-    setInterval(function () { if (document.hidden || document.body.classList.contains('locked')) return; refresh(false); if (S.room) loadMsgs(S.tab === 'chat' && window.innerHeight + window.scrollY > document.body.scrollHeight - 120).catch(function () {}); else loadPreviews(false); }, 60000);
+    setInterval(function () { if (document.hidden || document.body.classList.contains('locked')) return; refresh(false); if (S.tab === 'click') loadClick(); if (S.room) loadMsgs(S.tab === 'chat' && window.innerHeight + window.scrollY > document.body.scrollHeight - 120).catch(function () {}); else loadPreviews(false); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden && DATA) { refresh(false); loadMsgs(false).catch(function () {}); } });
   }
   function boot(data) {
@@ -594,6 +769,7 @@ function runMenu(a2) {
     window.addEventListener('popstate', function (e) {
       var st = e.state || { tab: 'home', room: '' };
       if (document.body.classList.contains('locked')) return;
+      if (!$('#fsheet').hidden && !st.fsheet) { $('#fsheet').hidden = true; return; }
       if (!$('#sheet').hidden && !st.sheet) { $('#sheet').hidden = true; if (S.pending) { var pm = S.pending; S.pending = ''; runMenu(pm); } return; }
       if (S.edit && !st.edit) { endEdit(); return; }
       if (st.tab === 'chat') { if (S.tab !== 'chat') setTab('chat', true); else showRoom(st.room || '', true); }

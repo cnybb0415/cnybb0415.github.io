@@ -15,7 +15,7 @@
 <link rel="apple-touch-icon" href="icon-180.png" />
 <link rel="icon" href="icon-192.png" />
 <title>TALK</title>
-<link rel="stylesheet" href="hub.css?v=6" />
+<link rel="stylesheet" href="hub.css?v=8" />
 <link rel="stylesheet" href="skin/pastel-skin.css?v=1" />
 </head>
 <body class="locked">
@@ -84,9 +84,16 @@
       </form>
     </section>
 
+    <!-- 딸깍 -->
+    <section class="view" id="view-click" data-view="click" hidden>
+      <div class="list-head"><h2 class="view-title">딸깍</h2><span class="ck-at" id="clickAt"></span></div>
+      <button type="button" class="ck-add" id="clickAdd">＋ 일정 추가</button>
+      <div id="clickBody"></div>
+    </section>
+
     <!-- 할 일 -->
     <section class="view" id="view-todo" data-view="todo" hidden>
-      <h2 class="view-title">할 일</h2>
+      <div class="list-head"><h2 class="view-title">할 일</h2><button type="button" class="ck-add small" id="reqBtn">＋ 비서에게 요청</button></div>
       <div class="sec-h"><span>내가 할 일</span><b class="chip" id="cntTodo">0</b><i></i></div>
       <p class="hint">직접 체크하고 아래 버튼을 누르면 노션에 '완료'로 반영돼요.</p>
       <div class="box" id="todoBox"></div>
@@ -110,6 +117,10 @@
         <button type="button" class="set-row" id="lockBtn"><span>잠그기</span><em>PIN</em></button>
         <button type="button" class="set-row danger" id="forgetBtn"><span>이 기기에서 열쇠 지우기</span><em></em></button>
       </div>
+      <div class="sec-h"><span>비서현황</span><i></i></div>
+      <div class="box" id="staffBox"></div>
+      <div class="sec-h"><span>메모</span><i></i></div>
+      <div class="box memo-box"><textarea id="memoInput" rows="3" placeholder="떠오른 것 바로 적기 (이 기기에만 저장)"></textarea><button type="button" class="apply" id="memoSave">메모 저장</button><div id="memoList"></div></div>
       <div class="box set-note">
         <p><b>홈 화면에 앱으로 두기</b></p>
         <p>아이폰 사파리: 공유 버튼 → 홈 화면에 추가<br />안드로이드 크롬: 메뉴 ⋮ → 홈 화면에 추가</p>
@@ -121,6 +132,7 @@
   <nav class="tabbar" id="tabbar" aria-label="메뉴">
     <button type="button" data-tab="home" aria-label="확인"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="11" rx="2.5"/><rect x="5.5" y="6" width="13" height="2" rx="1" opacity=".7"/><rect x="7" y="3.4" width="10" height="1.8" rx=".9" opacity=".45"/></svg><b class="badge" id="bHome" hidden></b></button>
     <button type="button" data-tab="chat" aria-label="채팅"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5A2.5 2.5 0 0 1 5.5 3h9A2.5 2.5 0 0 1 17 5.5v5a2.5 2.5 0 0 1-2.5 2.5H9l-4 3.2V13h0a2.5 2.5 0 0 1-2-2.5z"/><path opacity=".75" d="M19 8.2a2.5 2.5 0 0 1 2 2.4v5a2.5 2.5 0 0 1-2 2.4v3l-4-3h-4.6a2.5 2.5 0 0 1-2.2-1.4h6.3A4.5 4.5 0 0 0 19 12.1z"/></svg><b class="badge" id="bChat" hidden></b></button>
+    <button type="button" data-tab="click" aria-label="딸깍"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><rect x="7" y="2.5" width="2.2" height="5" rx="1.1"/><rect x="14.8" y="2.5" width="2.2" height="5" rx="1.1"/><path d="m8.6 14 2.3 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" data-tab="todo" aria-label="할 일"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="m7.5 12.3 3 3 6-6.3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b class="badge" id="bTodo" hidden></b></button>
     <button type="button" data-tab="report" aria-label="보고"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8l5 5V19a2.5 2.5 0 0 1-2.5 2.5h-10A2.5 2.5 0 0 1 4 19V5a2.5 2.5 0 0 1 2-2.5z"/><path d="M8 12.5h8M8 16h6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg><b class="badge" id="bReport" hidden></b></button>
     <button type="button" data-tab="set" aria-label="설정"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2.5h3.4l.5 2.6 1.6.9 2.5-.9 1.7 2.9-2 1.8v1.9l2 1.7-1.7 3-2.5-.9-1.6.9-.5 2.6h-3.4l-.5-2.6-1.6-.9-2.5.9L3.4 15.4l2-1.7v-1.9l-2-1.8 1.7-2.9 2.5.9 1.6-.9zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></button>
@@ -128,6 +140,13 @@
 </div>
 
 <div class="editbar" id="editbar" hidden><button type="button" id="editCancel">취소</button><button type="button" class="editgo" id="editGo" disabled>0개 숨기기</button></div>
+<div class="sheet" id="fsheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="fsheetTitle">
+    <p class="sheet-title" id="fsheetTitle">추가</p>
+    <form id="fsheetForm" class="fform" autocomplete="off"><div id="fsheetFields"></div><button type="submit" class="opt" id="fsheetGo">보내기</button></form>
+    <button type="button" class="opt sub" id="fsheetClose">닫기</button>
+  </div>
+</div>
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
     <p class="sheet-title" id="sheetTitle">톡방에 초대할 AI</p>
@@ -137,6 +156,6 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script src="skin/avatar-map.js?v=1"></script>
-<script src="hub.js?v=7"></script>
+<script src="hub.js?v=8"></script>
 </body>
 </html>
