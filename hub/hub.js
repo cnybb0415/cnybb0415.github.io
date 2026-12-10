@@ -507,10 +507,26 @@ function runMenu(a2) {
 
   /* ── 딸깍: 응모·당첨·적립 (노션 '[딸깍] 응모·당첨·적립 데이터' 페이지를 읽음) ──
      줄 형식: '## 일정' 아래 "날짜 | 종류(마감·발표·제출) | 분류 | 이름 | 상태 | 메모"
-     당첨·미당첨·완료·추가는 그 페이지 '## 대화'에 "[나영] [딸깍] 당첨: 이름" 한 줄로 남고, 귤이가 본문을 고쳐요. */
+     당첨·미당첨·완료·추가는 그 페이지 '## 대화'에 "[나영] [딸깍] 당첨: 이름" 한 줄로 남고, 귤이가 본문을 고쳐요.
+     담당(귤이·감이·통합): 일정 줄 7번째 칸 → 없으면 이름의 '·' 뒤 토큰 → 메모 앞쪽 순서로 읽어요. 둘 다 적혀 있으면 '함께'. */
   var CLICK_PAGE = '430f852d228f813db125ced7dc2622bd';
   var CK = { sub: 'ny-hub:clickSub', memo: 'ny-hub:memo' };
-  var C = { loaded: false, err: false, num: [], items: [], earn: [], routine: [], sub: get(CK.sub, 'todo'), cat: '전체', month: '', day: '' };
+  var C = { loaded: false, err: false, num: [], items: [], earn: [], routine: [], sub: get(CK.sub, 'todo'), cat: '전체', who: '전체', month: '', day: '' };
+  var WHO = ['전체', '귤이', '감이', '통합'];
+  function whoOf() {
+    for (var i = 0; i < arguments.length; i++) {
+      var t = String(arguments[i] || '');
+      if (!t) continue;
+      var g = /귤이/.test(t), k = /감이/.test(t);
+      if (g && k) return '함께';
+      if (g) return '귤이';
+      if (k) return '감이';
+      if (/통합/.test(t)) return '통합';
+    }
+    return '';
+  }
+  function afterDot(n) { var i = String(n || '').lastIndexOf('·'); return i < 0 ? '' : n.slice(i + 1); }
+  function toN(v) { var m = String(v || '').replace(/,/g, '').match(/-?\d+/); return m ? +m[0] : null; }
   function cells(t) { return String(t || '').split('|').map(function (x) { return x.trim(); }); }
   function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function today() { return ymd(new Date()); }
@@ -522,9 +538,9 @@ function runMenu(a2) {
       if (!t) return;
       var c = cells(t);
       if (sec === 'num' && c.length >= 2) num.push({ label: c[0], value: c[1], sub: c[2] || '' });
-      else if (sec === 'items' && /^\d{4}-\d{2}-\d{2}/.test(c[0])) items.push({ date: c[0].slice(0, 10), kind: c[1] || '', cat: c[2] || '기타', name: c[3] || '', state: c[4] || '', memo: c[5] || '' });
-      else if (sec === 'earn' && c.length >= 2) earn.push({ name: c[0], value: c[1], memo: c[2] || '' });
-      else if (sec === 'routine' && c.length >= 2) routine.push({ name: c[0], when: c[1], memo: c[2] || '', who: c[3] || '' });
+      else if (sec === 'items' && /^\d{4}-\d{2}-\d{2}/.test(c[0])) items.push({ date: c[0].slice(0, 10), kind: c[1] || '', cat: c[2] || '기타', name: c[3] || '', state: c[4] || '', memo: c[5] || '', who: whoOf(c[6], afterDot(c[3]), c[5]) });
+      else if (sec === 'earn' && c.length >= 2) earn.push({ name: c[0], value: c[1], memo: c[2] || '', who: whoOf(c[3], afterDot(c[0]), c[0]) });
+      else if (sec === 'routine' && c.length >= 2) routine.push({ name: c[0], when: c[1], memo: c[2] || '', who: c[3] || '', owner: whoOf(c[3]) });
       else if (sec === 'log') log.push(t);
     });
     /* 앱에서 누른 결과를 귤이가 반영하기 전에도 바로 보이게 */
@@ -548,13 +564,31 @@ function runMenu(a2) {
   function dday(d) { var n = Math.round((new Date(d + 'T00:00:00') - new Date(today() + 'T00:00:00')) / 864e5); return n === 0 ? '오늘' : n > 0 ? 'D-' + n : (-n) + '일 지남'; }
   function ckCard(it, btns) {
     return '<article class="ck-card" data-ck="' + esc(it.name) + '">' +
-      '<div class="ck-top"><span class="ck-cat">' + esc(it.cat) + ' · ' + esc(it.kind) + '</span>' + stBadge(it.state) + '</div>' +
+      '<div class="ck-top"><span class="ck-cat">' + esc(it.cat) + ' · ' + esc(it.kind) + '</span><span class="ck-tags">' + whoBadge(it.who) + stBadge(it.state) + '</span></div>' +
       '<p class="ck-name">' + esc(it.name) + (it.pending ? ' <span class="ck-pend">추가 요청</span>' : '') + '</p>' +
       (it.memo ? '<p class="ck-memo">' + rich(it.memo) + '</p>' : '') +
       '<div class="ck-foot"><span>' + esc(it.date.slice(5).replace('-', '/')) + ' ' + esc(it.kind) + ' · ' + dday(it.date) + '</span>' + (btns || '') + '</div></article>';
   }
   function cats() { var o = ['전체']; C.items.forEach(function (it) { if (o.indexOf(it.cat) < 0) o.push(it.cat); }); return o; }
-  function byCat(list) { return C.cat === '전체' ? list : list.filter(function (it) { return it.cat === C.cat; }); }
+  function byCat(list) { return byWho(C.cat === '전체' ? list : list.filter(function (it) { return it.cat === C.cat; })); }
+  /* 담당 필터: 전체·통합 = 다 보기(통합은 합산), 귤이/감이 = 그 사람 몫 + 둘이 함께 한 것. 적립·후기에서 통합은 통합 줄만 */
+  function byWho(list, earn) {
+    if (C.who === '전체') return list;
+    if (C.who === '통합') return earn ? list.filter(function (x) { return x.who === '통합' || !x.who; }) : list;
+    return list.filter(function (x) { var w = x.who || x.owner; return w === C.who || w === '함께'; });
+  }
+  function whoBadge(w) { return w ? '<span class="ck-who w-' + (w === '귤이' ? 'g' : w === '감이' ? 'k' : w === '함께' ? 'b' : 't') + '">' + esc(w) + '</span>' : ''; }
+  /* 담당별 누적: '## 숫자'의 "귤이 …|N건" 줄 → 적립·후기의 "… 누적" 줄 → 통합 − 다른 사람 */
+  function whoTotal(w, total) {
+    var hit = C.num.filter(function (n) { return whoOf(n.label) === w; })[0];
+    if (hit) return { value: hit.value, sub: hit.sub };
+    var e = C.earn.filter(function (x) { return x.who === w && /누적/.test(x.name); })[0];
+    if (e) return { value: e.value, sub: e.memo };
+    var other = w === '귤이' ? '감이' : '귤이', o = C.num.filter(function (n) { return whoOf(n.label) === other; })[0] || C.earn.filter(function (x) { return x.who === other && /누적/.test(x.name); })[0];
+    var tn = toN(total), on = o ? toN(o.value) : null;
+    if (tn != null && on != null) return { value: (tn - on).toLocaleString('ko-KR') + '건', sub: '통합 − ' + other };
+    return { value: '-', sub: '' };
+  }
   function renderClick() {
     var box = $('#clickBody'); if (!box) return;
     $('#clickAt').textContent = (new Date().getMonth() + 1) + '.' + ('0' + new Date().getDate()).slice(-2) + ' 기준';
@@ -566,12 +600,15 @@ function runMenu(a2) {
     var stat = function (label, value, sub, cls) { return '<div class="ck-stat ' + (cls || '') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b><em>' + esc(sub || '') + '</em></div>'; };
     var n0 = C.num[0] || { label: '누적 응모', value: '-', sub: '' }, n1 = C.num[1] || { label: '당첨', value: '-', sub: '' };
     var wins = C.items.filter(function (it) { return it.state === '당첨'; }).length;
-    var html = '<div class="ck-stats">' + stat(n0.label, n0.value, n0.sub, 'g') + stat('발표 대기', wait.length + '건', '당첨·미당첨 체크', 'b') +
-      stat('직접 할 일', todo.length + '건', '서명·본인인증 등', 'r') + stat(n1.label, n1.value, n1.sub || (wins ? '앱 체크 ' + wins + '건' : ''), 'o') + '</div>';
+    var tg = whoTotal('귤이', n0.value), tk = whoTotal('감이', n0.value);
+    var html = '<div class="ck-stats">' + stat(n0.label.replace(/\s*\(?통합\)?$/, '') + '(통합)', n0.value, n0.sub, 'g') + stat('귤이', tg.value, tg.sub, 'y') +
+      stat('감이', tk.value, tk.sub, 'k') + stat(n1.label, n1.value, n1.sub || (wins ? '앱 체크 ' + wins + '건' : ''), 'o') + '</div>' +
+      '<p class="ck-mini"><span>📅 발표 대기 <b>' + wait.length + '</b></span><span>✋ 직접 할 일 <b>' + todo.length + '</b></span></p>';
     var soon = C.items.filter(function (it) { return it.date >= t && it.date <= ymd(new Date(Date.now() + 7 * 864e5)) && it.state !== '미당첨'; });
     html += '<div class="ck-banner"><b>📣 다가오는 일정 · 7일</b>' + (soon.length ? soon.slice(0, 5).map(function (it) { return '<p>' + esc(it.date.slice(5).replace('-', '/')) + ' ' + esc(it.kind) + ' · ' + esc(it.name) + '</p>'; }).join('') : '<p class="muted">7일 안에 잡힌 일정이 없어요.</p>') + '</div>';
     var subs = [['todo', '발표·할 일'], ['cal', '달력'], ['all', '응모 내역'], ['earn', '적립·후기'], ['routine', '루틴']];
     html += '<div class="ck-seg">' + subs.map(function (s) { return '<button type="button" data-cksub="' + s[0] + '" class="' + (C.sub === s[0] ? 'on' : '') + '">' + s[1] + '</button>'; }).join('') + '</div>';
+    html += '<div class="ck-chips ck-whos">' + WHO.map(function (w) { return '<button type="button" data-ckwho="' + w + '" class="' + (C.who === w ? 'on' : '') + '">' + (w === '전체' ? '담당 전체' : w) + '</button>'; }).join('') + '</div>';
     if (C.sub === 'todo' || C.sub === 'all') html += '<div class="ck-chips">' + cats().map(function (c) { return '<button type="button" data-ckcat="' + esc(c) + '" class="' + (C.cat === c ? 'on' : '') + '">' + esc(c) + '</button>'; }).join('') + '</div>';
     var wl = function (it) { return '<span class="ck-btns"><button type="button" data-ckmark="당첨">당첨</button><button type="button" data-ckmark="미당첨">미당첨</button></span>'; };
     if (C.sub === 'todo') {
@@ -582,14 +619,14 @@ function runMenu(a2) {
       var all = byCat(C.items.slice().reverse());
       html += all.length ? all.map(function (it) { return ckCard(it, it.kind === '발표' && it.state === '대기' ? wl(it) : ''); }).join('') : '<p class="empty">응모 내역이 없어요.</p>';
     } else if (C.sub === 'cal') html += calHtml();
-    else if (C.sub === 'earn') html += C.earn.length ? '<div class="box">' + C.earn.map(function (e) { return '<div class="ck-row"><div><b>' + esc(e.name) + '</b><p>' + rich(e.memo) + '</p></div><span class="ck-val">' + esc(e.value) + '</span></div>'; }).join('') + '</div>' : '<p class="empty">적립·후기 기록이 없어요.</p>';
-    else if (C.sub === 'routine') html += C.routine.length ? '<div class="box">' + C.routine.map(function (r) { return '<div class="ck-row"><div><b>' + esc(r.name) + '</b><p>' + esc(r.memo) + '</p><p class="muted">주기 ' + esc(r.when) + (r.who ? ' · ' + esc(r.who) : '') + '</p></div><span class="ck-on">가동 중</span></div>'; }).join('') + '</div>' : '<p class="empty">루틴이 없어요.</p>';
+    else if (C.sub === 'earn') html += byWho(C.earn, true).length ? '<div class="box">' + byWho(C.earn, true).map(function (e) { return '<div class="ck-row"><div><b>' + esc(e.name) + '</b> ' + whoBadge(e.who) + '<p>' + rich(e.memo) + '</p></div><span class="ck-val">' + esc(e.value) + '</span></div>'; }).join('') + '</div>' : '<p class="empty">적립·후기 기록이 없어요.</p>';
+    else if (C.sub === 'routine') html += byWho(C.routine).length ? '<div class="box">' + byWho(C.routine).map(function (r) { return '<div class="ck-row"><div><b>' + esc(r.name) + '</b><p>' + esc(r.memo) + '</p><p class="muted">주기 ' + esc(r.when) + (r.who ? ' · ' + esc(r.who) : '') + '</p></div><span class="ck-on">가동 중</span></div>'; }).join('') + '</div>' : '<p class="empty">루틴이 없어요.</p>';
     box.innerHTML = html;
   }
   function calHtml() {
     var now = new Date(), m = C.month || (now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2));
     var y = +m.slice(0, 4), mo = +m.slice(5, 7) - 1, first = new Date(y, mo, 1), days = new Date(y, mo + 1, 0).getDate(), t = today();
-    var map = {}; C.items.forEach(function (it) { if (it.date.slice(0, 7) === m) (map[it.date] = map[it.date] || []).push(it); });
+    var map = {}; byWho(C.items).forEach(function (it) { if (it.date.slice(0, 7) === m) (map[it.date] = map[it.date] || []).push(it); });
     var h = '<div class="cal-head"><button type="button" data-ckmon="-1" aria-label="이전 달">‹</button><b>' + y + '년 ' + (mo + 1) + '월</b><button type="button" data-ckmon="1" aria-label="다음 달">›</button></div>' +
       '<div class="cal-leg"><span class="k-ann">발표</span><span class="k-due">마감·할 일</span><span class="k-sent">제출 완료</span></div><div class="cal">' +
       ['일', '월', '화', '수', '목', '금', '토'].map(function (d, i) { return '<span class="cal-w' + (i === 0 ? ' sun' : i === 6 ? ' sat' : '') + '">' + d + '</span>'; }).join('');
@@ -704,6 +741,7 @@ function runMenu(a2) {
     document.addEventListener('click', function (e) {
       var cs = e.target.closest('[data-cksub]'); if (cs) { C.sub = cs.getAttribute('data-cksub'); set(CK.sub, C.sub); renderClick(); return; }
       var cc = e.target.closest('[data-ckcat]'); if (cc) { C.cat = cc.getAttribute('data-ckcat'); renderClick(); return; }
+      var cw = e.target.closest('[data-ckwho]'); if (cw) { C.who = cw.getAttribute('data-ckwho'); renderClick(); return; }
       var cm = e.target.closest('[data-ckmark]'); if (cm) { var card0 = cm.closest('[data-ck]'); cm.disabled = true; clickMark(card0.getAttribute('data-ck'), cm.getAttribute('data-ckmark')); return; }
       var cmo = e.target.closest('[data-ckmon]'); if (cmo) { var nw = new Date(); var base = C.month || (nw.getFullYear() + '-' + ('0' + (nw.getMonth() + 1)).slice(-2)); var dd = new Date(+base.slice(0, 4), +base.slice(5, 7) - 1 + (+cmo.getAttribute('data-ckmon')), 1); C.month = dd.getFullYear() + '-' + ('0' + (dd.getMonth() + 1)).slice(-2); C.day = ''; renderClick(); return; }
       var cd = e.target.closest('[data-ckday]'); if (cd) { var k0 = cd.getAttribute('data-ckday'); C.day = C.day === k0 ? '' : k0; renderClick(); return; }
